@@ -696,7 +696,15 @@
                                             <ListView.View>
                                                 <ctrl2:FrostyAutoSizedGridView>
                                                     <GridView.Columns>
-                                                        <GridViewColumn Header="Name">
+                                                        <GridViewColumn>
+                                                            <GridViewColumn.Header>
+                                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                                    <Button Height="20" Width="20" ToolTip="Open Plugins Folder" HorizontalAlignment="Right" Margin="0,0,0,0" Click="openPluginsFolderButton_Click">
+                                                                        <Image Source="/FrostyEditor;component/Images/Open.png" Width="16" />
+                                                                    </Button>
+                                                                    <TextBlock Text="Name" VerticalAlignment="Center" Margin="3,0,0,0" />
+                                                                </StackPanel>
+                                                            </GridViewColumn.Header>
                                                             <GridViewColumn.CellTemplate>
                                                                 <DataTemplate>
                                                                     <StackPanel Orientation="Horizontal"

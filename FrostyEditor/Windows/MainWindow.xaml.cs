@@ -1595,5 +1595,19 @@ namespace FrostyEditor
                 selectedPlugin.LoadException.ToString()
             }));
         }
+
+        private void openPluginsFolderButton_Click(object sender, RoutedEventArgs e)
+        {
+            string pluginsPath = Path.GetFullPath("Plugins");
+            try
+            {
+                Directory.CreateDirectory(pluginsPath);
+                System.Diagnostics.Process.Start("explorer.exe", "\"" + pluginsPath + "\"");
+            }
+            catch (Exception ex)
+            {
+                FrostyMessageBox.Show("Unable to open the Plugins folder.\n\n" + ex.Message, "Frosty Editor");
+            }
+        }
     }
 }
