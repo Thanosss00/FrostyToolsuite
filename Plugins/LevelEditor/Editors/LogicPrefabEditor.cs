@@ -71,7 +71,8 @@ namespace LevelEditorPlugin.Editors
             return items;
         }
 
-        protected override void Initialize()
+        //protected override void Initialize()
+        public override void Initialize()
         {
             FrostySdk.Ebx.LogicPrefabReferenceObjectData objectData = new FrostySdk.Ebx.LogicPrefabReferenceObjectData()
             {
@@ -134,7 +135,8 @@ namespace LevelEditorPlugin.Editors
                 world.EndSimulation();
             }
 
-            App.NotificationManager.Show($"Simulation {((IsInGameView) ? "Started" : "Stopped")}");
+            //App.NotificationManager.Show($"Simulation {((IsInGameView) ? "Started" : "Stopped")}");
+            App.Logger.Log($"Simulation {((IsInGameView) ? "Started" : "Stopped")}");
         }
 
         private void SimulationUpdated(object sender, EventArgs e)

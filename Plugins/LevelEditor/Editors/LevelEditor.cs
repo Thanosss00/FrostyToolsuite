@@ -224,10 +224,13 @@ namespace LevelEditorPlugin.Editors
             base.Closed();
         }
 
-        protected override void Initialize()
+        //protected override void Initialize()
+        public override void Initialize()
         {
             Stopwatch timer = new Stopwatch();
             timer.Start();
+
+            LoadedAssetManager.Instance.FailedAssets = 0;
 
             // first time loading stuff goes here
             FrostyTaskWindow.Show($"Loading {Path.GetFileName(AssetEntry.Name)}", "", (task) =>
@@ -251,10 +254,16 @@ namespace LevelEditorPlugin.Editors
                 editingWorld = refObj;
                 currentLoadingState = null;
 
-                world.Initialize();
+                //world.Initialize();
             });
 
             timer.Stop();
+
+            if (LoadedAssetManager.Instance.FailedAssets > 0)
+            {
+                logger.LogWarning("Failed to create {0} assets, their AssetData was null! This shouldn't affect anything too much.", LoadedAssetManager.Instance.FailedAssets);
+            }
+
             logger.Log($"Level loaded in {timer.Elapsed.ToString()}");
 
             DockManager.AddItemOnLoad(new LayersViewModel(this));

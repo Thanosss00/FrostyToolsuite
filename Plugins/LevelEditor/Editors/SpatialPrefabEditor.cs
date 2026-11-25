@@ -106,7 +106,8 @@ namespace LevelEditorPlugin.Editors
             base.Closed();
         }
 
-        protected override void Initialize()
+        //protected override void Initialize()
+        public override void Initialize()
         {
             Stopwatch timer = new Stopwatch();
             timer.Start();

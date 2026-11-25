@@ -9,7 +9,7 @@ using System.Windows.Media;
 using Frosty.Core;
 using FrostySdk.IO;
 using FrostySdk.Managers;
-using FrostySdk.Managers.Entries;
+//using FrostySdk.Managers.Entries;
 using LevelEditorPlugin.Assets;
 
 namespace LevelEditorPlugin.Managers
@@ -39,6 +39,8 @@ namespace LevelEditorPlugin.Managers
             public void Increment() { RefCount++; }
             public void Decrement() { RefCount--; }
         }
+
+        public int FailedAssets = 0;
 
         private Dictionary<EbxImportReference, LoadedAssetInfo> m_loadedAssets = new Dictionary<EbxImportReference, LoadedAssetInfo>();
         private Dictionary<Guid, LoadedAssetInfo> m_loadedEbx = new Dictionary<Guid, LoadedAssetInfo>();
@@ -250,7 +252,8 @@ namespace LevelEditorPlugin.Managers
             }
             else
             {
-                App.Logger.LogWarning($"Failed to create asset! AssetData was null");
+                //App.Logger.LogWarning($"Failed to create asset! AssetData was null");
+                FailedAssets++;
             }
             
             if (m_assetTypes.Count == 0)
