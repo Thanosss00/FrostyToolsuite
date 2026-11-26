@@ -3,6 +3,7 @@ using Frosty.Core.Controls;
 using FrostySdk.Interfaces;
 using LevelEditorPlugin.Editors;
 using System.Windows.Media;
+using Frosty.Core;
 
 namespace LevelEditorPlugin.Definitions
 {
@@ -13,6 +14,9 @@ namespace LevelEditorPlugin.Definitions
 
         public override FrostyAssetEditor GetEditor(ILogger logger)
         {
+            if (!Config.Get<bool>("DetachedSubWorldEditorEnabled", true))
+                return null;
+
             return new LevelEditor(logger);
         }
     }

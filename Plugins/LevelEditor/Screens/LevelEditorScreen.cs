@@ -16,6 +16,7 @@ using System.Windows;
 using System.Runtime.InteropServices;
 using System.IO;
 using LevelEditorPlugin.Library.Image;
+using Frosty.Core;
 
 namespace LevelEditorPlugin.Screens
 {
@@ -36,8 +37,8 @@ namespace LevelEditorPlugin.Screens
 
         public LevelEditorCamera()
         {
-            rotationScaler = 0.015f;
-            moveScaler = 10.0f;
+            rotationScaler = Config.Get<float>("CameraRotationSensitivity", 0.015f);
+            moveScaler = Config.Get<float>("CameraMovementSpeed", 10.0f);
         }
     }
 

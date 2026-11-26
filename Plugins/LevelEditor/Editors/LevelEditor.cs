@@ -139,7 +139,8 @@ namespace LevelEditorPlugin.Editors
         public LevelEditor(ILogger inLogger)
             : base(inLogger)
         {
-            screen = new LevelEditorScreen(false);
+            //screen = new LevelEditorScreen(false);
+            screen = new LevelEditorScreen(Config.Get<bool>("ShowGroundGrid", false));
             dockManager.LoadFromConfig("LevelEditor", new Controls.DockManager.DockManagerConfigData()
             {
                 Layouts = new List<Controls.DockManager.DockLayoutData>()

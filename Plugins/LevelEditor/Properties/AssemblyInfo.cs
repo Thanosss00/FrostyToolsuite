@@ -2,6 +2,7 @@
 using FrostySdk.Managers;
 using LevelEditorPlugin.Definitions;
 using LevelEditorPlugin.Extensions;
+using LevelEditorPlugin.Options;
 using LevelEditorPlugin.Resources;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -47,3 +48,5 @@ using System.Windows;
 [assembly: RegisterUserShader("GizmoShader", "GizmoShader")]
 [assembly: RegisterUserShader("SpriteShader", "SpriteShader")]
 [assembly: RegisterUserShader("LevelShader", "LevelShader")]
+
+[assembly: RegisterOptionsExtension(typeof(LevelEditorOptions))]
