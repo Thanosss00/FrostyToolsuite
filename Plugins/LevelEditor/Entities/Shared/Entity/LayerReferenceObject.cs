@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
+#if !GW1
 namespace LevelEditorPlugin.Entities
 {
     [EntityBinding(DataType = typeof(FrostySdk.Ebx.LayerReferenceObjectData))]
@@ -23,7 +24,7 @@ namespace LevelEditorPlugin.Entities
             inEntity.SetParent(this);
             Blueprint.Data.Objects.Add(new FrostySdk.Ebx.PointerRef(inEntity.GetRawData()));
         }
-        
+
         public Layers.SceneLayer GetLayer()
         {
             if (blueprint == null)
@@ -54,3 +55,4 @@ namespace LevelEditorPlugin.Entities
         }
     }
 }
+#endif

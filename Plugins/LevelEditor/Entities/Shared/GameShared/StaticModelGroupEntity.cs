@@ -50,7 +50,7 @@ namespace LevelEditorPlugin.Entities
     public class StaticModelGroupElementEntity : Entity, IEntityData<StaticModelGroupElementEntityData>, ISpatialEntity
     {
         public StaticModelGroupElementEntityData Data => data as StaticModelGroupElementEntityData;
-        public override bool RequiresTransformUpdate 
+        public override bool RequiresTransformUpdate
         {
             get => base.RequiresTransformUpdate;
             set
@@ -138,11 +138,13 @@ namespace LevelEditorPlugin.Entities
 
         private Resources.HavokPhysicsData physicsData;
         private List<Entity> entities = new List<Entity>();
+        private int modificationCount;
 
         public StaticModelGroupEntity(FrostySdk.Ebx.StaticModelGroupEntityData inData, Entity inParent)
             : base(inData, inParent)
         {
             physicsData = GetPhysicsData(inData);
+            modificationCount = physicsData?.ModifiedTransformCount ?? 0;
 
             int instCount = 0;
             int totalInstCount = 0;
@@ -179,18 +181,20 @@ namespace LevelEditorPlugin.Entities
 
                             if (entityData.ObjectVariationHash != 0)
                             {
-                                while (!(currentLayer is SubWorldReferenceObject))
+                                while (!(currentLayer is SubWorldReferenceObject) && currentLayer != null)
                                     currentLayer = currentLayer.Parent;
 
-                                MeshVariationDatabase meshVariatationDb = (currentLayer as SubWorldReferenceObject).MeshVariationDatabase;
+                                MeshVariationDatabase meshVariatationDb = (currentLayer as SubWorldReferenceObject)?.MeshVariationDatabase;
                                 if (meshVariatationDb != null)
                                 {
                                     entityData.ObjectVariation = meshVariatationDb.GetVariation(entityData.ObjectVariationHash);
                                 }
                             }
-                            
+
                         }
+#if !GW1
                         if (i < member.InstanceRenderingOverrides.Count) entityData.RenderingOverrides = member.InstanceRenderingOverrides[i];
+#endif
                         if (i < member.InstanceRadiosityTypeOverride.Count) entityData.RadiosityTypeOverride = member.InstanceRadiosityTypeOverride[i];
                         if (i < member.InstanceTerrainShaderNodesEnable.Count) entityData.TerrainShaderNodesEnable = member.InstanceTerrainShaderNodesEnable[i];
 
@@ -225,6 +229,8 @@ namespace LevelEditorPlugin.Entities
             if (entity.Data.IsHavok)
             {
                 physicsData.UpdateData(entity.Data.Index, entity.GetLocalTransform());
+                App.AssetManager.ModifyRes(physicsData.ResourceId, physicsData);
+                modificationCount++;
             }
             else
             {
@@ -263,6 +269,15 @@ namespace LevelEditorPlugin.Entities
             if (entity.Data.IsHavok)
             {
                 physicsData.UndoData(entity.Data.Index, entity.GetLocalTransform());
+                modificationCount--;
+                if (modificationCount > 0)
+                {
+                    App.AssetManager.ModifyRes(physicsData.ResourceId, physicsData);
+                }
+                else
+                {
+                    App.AssetManager.GetResEntry(physicsData.ResourceId).ClearModifications();
+                }
             }
             else
             {
@@ -339,6 +354,20 @@ namespace LevelEditorPlugin.Entities
 
         private Resources.HavokPhysicsData GetPhysicsData(FrostySdk.Ebx.StaticModelGroupEntityData inData)
         {
+#if GW1
+            if (inData.PhysicsData == null)
+                return null;
+
+            var physicsData = inData.PhysicsData.GetObjectAs<PhysicsEntityData>();
+            if (physicsData == null)
+                return null;
+
+            FrostySdk.Ebx.GroupHavokAsset havokAsset = physicsData.Asset.GetObjectAs<FrostySdk.Ebx.GroupHavokAsset>();
+            if (havokAsset == null)
+                return null;
+
+            return App.AssetManager.GetResAs<Resources.HavokPhysicsData>(App.AssetManager.GetResEntry(havokAsset.Resource));
+#else
             foreach (PointerRef component in inData.Components)
             {
                 FrostySdk.Ebx.GameObjectData gameObjectData = component.GetObjectAs<FrostySdk.Ebx.GameObjectData>();
@@ -359,6 +388,7 @@ namespace LevelEditorPlugin.Entities
             }
 
             return null;
+#endif
         }
     }
 }

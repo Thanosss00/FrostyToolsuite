@@ -1,4 +1,5 @@
-﻿using Frosty.Core.Screens;
+﻿using Frosty.Core;
+using Frosty.Core.Screens;
 using Frosty.Core.Viewport;
 using FrostySdk;
 using LevelEditorPlugin.Entities;
@@ -98,9 +99,9 @@ namespace LevelEditorPlugin.Render.Proxies
                 permutation.SetState(context, renderPath);
                 context.PixelShader.SetShaderResources(1, pixelTextures.ToArray());
                 context.PixelShader.SetConstantBuffer(2, pixelParameters);
-
-                renderData.GetLod(lodIndex).Render(context, renderPath);
             }
+
+            renderData.GetLod(lodIndex).Render(context, renderPath);
         }
 
         public override bool ShouldRender(float distToCamera, float screenSize)
@@ -124,21 +125,13 @@ namespace LevelEditorPlugin.Render.Proxies
 
         public override void SetSelected(RenderCreateState state, bool newSelected)
         {
-            material.SetVectorParameter("Color", newSelected
-                ? new FrostySdk.Ebx.Vec4() { x = 1.0f, y = 1.0f, z = 0.0f, w = 1.0f }
-                : new FrostySdk.Ebx.Vec4()
+            foreach (var lod in renderData.LODs)
+            {
+                foreach (var section in lod.Sections)
                 {
-                    x = OwnerEntity.Owner.Layer.LayerColor.Red,
-                    y = OwnerEntity.Owner.Layer.LayerColor.Green,
-                    z = OwnerEntity.Owner.Layer.LayerColor.Blue,
-                    w = 1.0f
-                });
-            permutation.AssignParameters(state, material, ref pixelParameters, ref pixelTextures);
-        }
-
-        public override bool HitTest(Ray hitTestRay, out Vector3 hitLocation)
-        {
-            return renderData.Lods[0].HitTest(Transform, hitTestRay, out hitLocation);
+                    section.IsSelected = newSelected;
+                }
+            }
         }
 
         public override void RecalculateBoundingBox()
@@ -147,6 +140,11 @@ namespace LevelEditorPlugin.Render.Proxies
             meshBbox.Transform(Transform);
 
             BoundingBox = meshBbox.GetBoundingBox();
+        }
+
+        public override void UpdateMaterial(RenderCreateState state)
+        {
+            renderData.UpdateMaterials(state);
         }
 
         public override void Dispose()

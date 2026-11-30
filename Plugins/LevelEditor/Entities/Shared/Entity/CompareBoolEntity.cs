@@ -2,8 +2,8 @@ using System.Collections.Generic;
 
 namespace LevelEditorPlugin.Entities
 {
-	[EntityBinding(DataType = typeof(FrostySdk.Ebx.CompareBoolEntityData))]
-#if GW2
+    [EntityBinding(DataType = typeof(FrostySdk.Ebx.CompareBoolEntityData))]
+#if true
     public class CompareBoolEntity : LogicEntity, IEntityData<FrostySdk.Ebx.CompareBoolEntityData>
 #else
     public class CompareBoolEntity : CompareEntityBase, IEntityData<FrostySdk.Ebx.CompareBoolEntityData>
@@ -15,8 +15,8 @@ namespace LevelEditorPlugin.Entities
         protected readonly int Event_OnFalse = Frosty.Hash.Fnv1.HashString("OnFalse");
 
         public new FrostySdk.Ebx.CompareBoolEntityData Data => data as FrostySdk.Ebx.CompareBoolEntityData;
-		public override string DisplayName => "CompareBool";
-		public override FrostySdk.Ebx.Realm Realm => Data.Realm;
+        public override string DisplayName => "CompareBool";
+        public override FrostySdk.Ebx.Realm Realm => Data.Realm;
         public override IEnumerable<ConnectionDesc> Events
         {
             get => new List<ConnectionDesc>()
@@ -40,14 +40,14 @@ namespace LevelEditorPlugin.Entities
         protected Event<OutputEvent> onFalseEvent;
 
         public CompareBoolEntity(FrostySdk.Ebx.CompareBoolEntityData inData, Entity inParent)
-			: base(inData, inParent)
-		{
+            : base(inData, inParent)
+        {
             SetFlags(EntityFlags.HasLogic);
             boolProperty = new Property<bool>(this, Property_Bool, Data.Bool);
             inEvent = new Event<InputEvent>(this, Event_In);
             onTrueEvent = new Event<OutputEvent>(this, Event_OnTrue);
             onFalseEvent = new Event<OutputEvent>(this, Event_OnFalse);
-		}
+        }
 
         public override void BeginSimulation()
         {

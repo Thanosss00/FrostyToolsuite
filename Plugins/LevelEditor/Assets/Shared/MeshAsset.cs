@@ -29,7 +29,8 @@ namespace LevelEditorPlugin.Assets
             if (MeshData == null)
             {
                 Resources.MeshSet meshSet = App.AssetManager.GetResAs<Resources.MeshSet>(App.AssetManager.GetResEntry(Data.MeshSetResource));
-                MeshData = new Render.MeshRenderable(state, meshSet, lodGroup.Data);
+                //MeshData = new Render.MeshRenderable(state, meshSet, lodGroup.Data);
+                MeshData = new Render.MeshRenderable(state, meshSet, FileGuid, lodGroup.Data, new MeshSetPlugin.Render.MeshRenderSkeleton());
             }
         }
 

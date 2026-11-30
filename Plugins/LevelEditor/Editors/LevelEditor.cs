@@ -2,11 +2,15 @@
 using Frosty.Core;
 using Frosty.Core.Controls;
 using Frosty.Core.Windows;
+using Frosty.Core.Viewport;
+using Frosty.Core.Viewport.DXUT;
 using FrostySdk;
 using FrostySdk.Ebx;
 using FrostySdk.Interfaces;
 using FrostySdk.IO;
+using FrostySdk.Managers;
 using LevelEditorPlugin.Managers;
+using LevelEditorPlugin.Layers;
 using LevelEditorPlugin.Screens;
 using System;
 using System.Collections.Generic;
@@ -22,6 +26,10 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using LevelEditorPlugin.Entities;
+using LevelEditorPlugin.Windows;
+using Microsoft.CSharp.RuntimeBinder;
+using SharpDX;
+using Matrix = SharpDX.Matrix;
 
 namespace LevelEditorPlugin.Editors
 {
@@ -86,6 +94,36 @@ namespace LevelEditorPlugin.Editors
             }
             return false;
         }
+        public static object CreateEntityData(Type entityDataType, EbxAsset asset)
+        {
+            var data = Activator.CreateInstance(entityDataType);
+
+            Guid guid = FrostySdk.Utils.GenerateDeterministicGuid(asset.Objects, entityDataType.Name, asset.FileGuid);
+            ((dynamic)data).SetInstanceGuid(new AssetClassGuid(guid, -1));
+
+            try
+            {
+                byte[] array = guid.ToByteArray();
+                uint flags = (uint)((int)(array[3] & 0x01) << 24 | (int)array[2] << 16 | (int)array[1] << 8 | (int)array[0]);
+
+                ((dynamic)data).Flags = flags;
+            }
+            catch (RuntimeBinderException) { }
+
+            return data;
+        }
+
+        public static Vector3 GetPositionInFront(this BaseCamera cam, float distance)
+        {
+            var offset = new Vector3(0, -2, 0);
+
+            Vector3 eye = cam.GetEyePt() * new Vector3(-1, 1, 1);
+            Vector3 lookAt = cam.GetLookAtPt() * new Vector3(-1, 1, 1);
+            Vector3 forward = lookAt - eye;
+            forward.Normalize();
+
+            return (eye + forward * distance) + offset;
+        }
     }
 
     public class SelectedEntityChangedEventArgs : EventArgs
@@ -129,7 +167,12 @@ namespace LevelEditorPlugin.Editors
     {
         private const string PART_Renderer = "PART_Renderer";
 
+        public EbxAssetEntry AddedLayer;
+        public SceneLayer AddedSceneLayer;
+
         private FrostyViewport viewport;
+
+        private const float DeletedEntityPos = 999999f;
 
         //static LevelEditor()
         //{
@@ -205,6 +248,13 @@ namespace LevelEditorPlugin.Editors
             toolbarItems.Add(new DockingToolbarItem("", "Show/Hide terrain layers tab", "Images/Terrain.png", new RelayCommand((o) => DockManager.AddItem(((DockingToolbarItem)o).Location, new TerrainLayersViewModel(this))), DockManager, "UID_LevelEditor_TerrainLayers"));
             toolbarItems.Add(new DockingToolbarItem("", "Show/Hide timeline editor", "Images/Timeline.png", new RelayCommand((o) => DockManager.AddItem(((DockingToolbarItem)o).Location, new TimelineViewModel(this))), DockManager, "UID_LevelEditor_Timeline"));
             toolbarItems.Add(new FloatingOnlyDockingToolbarItem("", "Show/Hide schematics editor", "Images/Schematics.png", new RelayCommand((o) => DockManager.AddItem(((DockingToolbarItem)o).Location, new SchematicsViewModel(this, rootLayer))), DockManager, "UID_LevelEditor_Schematics"));
+            toolbarItems.Add(new DividerToolbarItem());
+            toolbarItems.Add(new RegularToolbarItem("Add Object", "Add a new object to this level", "LevelEditorPlugin/Images/Types/GameObjectBlueprintFileType.png", new RelayCommand((o) => AddEntityFromButton())));
+            toolbarItems.Add(new RegularToolbarItem("Duplicate Object", "Duplicate the selected object", "LevelEditorPlugin/Images/Copy.png", new RelayCommand((o) => DuplicateEntity())));
+            toolbarItems.Add(new RegularToolbarItem("Delete Object", "Delete the selected object", "LevelEditorPlugin/Images/Remove.png", new RelayCommand((o) => DeleteEntity(selectedEntity))));
+            toolbarItems.Add(new DividerToolbarItem());
+            toolbarItems.Add(new RegularToolbarItem("Export Level", "Export a Level", "LevelEditorPlugin/Images/Types/LevelDataFileType.png", new RelayCommand((o) => OpenLevelExportWindow())));
+            toolbarItems.Add(new RegularToolbarItem("Import Level", "Import a level", "LevelEditorPlugin/Images/Import.png", new RelayCommand((o) => App.Logger.Log("Level import is not implemented yet")))); // this is never happening btw 😭
 
             return toolbarItems;
         }
@@ -225,6 +275,291 @@ namespace LevelEditorPlugin.Editors
             base.Closed();
         }
 
+        private void OpenLevelExportWindow()
+        {
+            if (rootLayer == null)
+            {
+                App.Logger.LogError("Cannot export because the level root layer has not been loaded.");
+                return;
+            }
+
+            LevelExportWindow window = new LevelExportWindow(rootLayer);
+            window.ShowDialog();
+        }
+
+        private void Screen_OnKeyUp(object sender, OnKeyUpEventArgs e)
+        {
+            switch (e.Key)
+            {
+                case Key.Delete:
+                    DeleteEntity(e.Entity);
+                    break;
+            }
+        }
+
+        private void AddEntityFromButton()
+        {
+            var window = new AddObjectWindow();
+            window.Show();
+
+            var pos = screen.camera.GetPositionInFront(distance: 8.0f);
+            window.SelectedAsset += (s, e) => AddEntities(e.Asset, e.Count, Matrix.Translation(pos), manageBundles: Config.Get<bool>("BundleManagerEnabled", false));
+        }
+
+        private void DuplicateEntity()
+        {
+            if (selectedEntity == null)
+            {
+                App.Logger.Log("Select an entity first to duplicate it");
+                return;
+            }
+
+            int amount = 1;
+
+            if (selectedEntity is ReferenceObject refObj)
+            {
+                var guid = refObj.Data.Blueprint.External.FileGuid;
+                var transform = refObj.GetTransform();
+
+                AddEntities(App.AssetManager.GetEbxEntry(guid), amount, transform, refObj.Layer, refObj.Parent, Config.Get<bool>("BundleManagerEnabled", false));
+                return;
+            }
+            else if (selectedEntity is StaticModelGroupElementEntity staticObj)
+            {
+                var guid = staticObj.Data.Blueprint.External.FileGuid;
+                var transform = staticObj.GetTransform();
+
+                AddEntities(App.AssetManager.GetEbxEntry(guid), amount, transform, staticObj.Layer, staticObj.Parent.Parent, Config.Get<bool>("BundleManagerEnabled", false));
+                return;
+            }
+
+            App.Logger.LogWarning("Cannot duplicate entity of type " + selectedEntity.GetType().Name);
+        }
+
+        public List<Entities.Entity> AddEntities(EbxAssetEntry asset, int count, Matrix transform,
+            SceneLayer addedLayer = null, Entities.Entity parentOverride = null, bool manageBundles = true,
+            bool showTaskWindow = true, bool selectEntity = true, bool addToScreen = true,
+            string name = "")
+        {
+            int maxCount = count;
+
+            if (showTaskWindow)
+            {
+                List<Entities.Entity> entities = null;
+
+                FrostyTaskWindow.Show("Adding " + asset.DisplayName, "", (task) =>
+                {
+                    entities = AddEntityInternal(task);
+                });
+
+                return entities;
+            }
+            else
+            {
+                return AddEntityInternal(null);
+            }
+
+            List<Entities.Entity> AddEntityInternal(FrostyTaskWindow task)
+            {
+                var entities = new List<Entities.Entity>();
+                while (count > 0)
+                {
+                    task?.Update("Adding Objects");
+
+                    EbxAsset layerAsset = null;
+                    Entities.Entity owner = null;
+                    Entities.Entity parent = null;
+                    SceneLayer layer = null;
+
+                    if (addedLayer != null)
+                    {
+                        Guid layerGuid = addedLayer.Entity.FileGuid;
+                        owner = addedLayer.Entity.Owner;
+                        parent = addedLayer.Entity.Parent;
+
+                        if (addedLayer.Entity is WorldPartReferenceObject worldPart)
+                        {
+                            layerGuid = worldPart.Data.Blueprint.External.FileGuid;
+                            owner = worldPart;
+                            parent = worldPart;
+                        }
+                        if (addedLayer.Entity is SubWorldReferenceObject subWorld)
+                        {
+                            layerGuid = App.AssetManager.GetEbxEntry(subWorld.Data.BundleName).Guid;
+                            owner = subWorld;
+                            parent = subWorld;
+                        }
+
+                        layerAsset = LoadedAssetManager.Instance.GetEbxAsset(layerGuid);
+                        layer = addedLayer;
+                    }
+                    else
+                    {
+                        var layers = new List<SceneLayer>();
+                        RootLayer.CollectLayers(layers);
+
+                        // get any layer of the level so we can add to it
+                        foreach (var item in layers)
+                        {
+                            if (layerAsset != null && owner != null && parent != null && layer != null)
+                                break;
+
+                            if (item.LayerName == "static_instances" || !item.IsVisible)
+                                continue;
+
+                            var childEntities = new List<Entities.Entity>();
+                            item.CollectEntities(childEntities);
+
+                            foreach (Entities.Entity layerEntity in childEntities.Where(en => en is ReferenceObject))
+                            {
+                                layerAsset = LoadedAssetManager.Instance.GetEbxAsset(layerEntity.Owner.FileGuid);
+                                owner = layerEntity.Owner;
+                                parent = layerEntity.Parent;
+                                layer = item;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (parentOverride != null)
+                        parent = parentOverride;
+
+                    if (layerAsset == null || owner == null || parent == null || layer == null)
+                    {
+                        App.Logger.LogError("Failed to find a layer to add to");
+                        return null;
+                    }
+
+                    string prefabName = asset.Name;
+
+                    var prefabObj = Utils.CreateEntityData(typeof(ReferenceObjectData), layerAsset) as ReferenceObjectData;
+
+                    layerAsset.AddObject(prefabObj);
+
+                    var entity = new ReferenceObject(prefabObj, parent, world, CreateRef(prefabName, layerAsset));
+                    if (parent is WorldPartReferenceObject obj)
+                    {
+                        obj.AddEntity(entity);
+                    }
+                    else if (parent is SubWorldReferenceObject subWorld)
+                    {
+                        subWorld.AddEntity(entity);
+                    }
+
+                    var originalOwner = entity.Owner;
+                    entity.SetDefaultValues();
+                    entity.SetTransform(transform, true);
+                    entity.SetOwner(originalOwner);
+
+                    if (!string.IsNullOrEmpty(prefabName))
+                    {
+                        prefabObj.__Id = name;
+                    }
+#if !GW1
+                    prefabObj.LightmapResolutionScale = 1;
+#endif
+#if !MASS_EFFECT && !SWBF2
+                    prefabObj.CastSunShadowEnable = true;
+                    prefabObj.CastReflectionEnable = true;
+#if !GW1
+                    prefabObj.CastEnvmapEnable = true;
+#endif
+#endif
+                    try
+                    {
+                        // if flags aren't 1, it won't show up in game
+                        ((dynamic)layerAsset.RootObject).Flags = 1;
+                    }
+                    catch (RuntimeBinderException) { }
+
+                    var layerEntry = App.AssetManager.GetEbxEntry(layerAsset.FileGuid);
+
+                    if (count == maxCount && manageBundles)
+                    {
+                        task?.Update("Managing Bundles");
+                        BundleManager.Instance.Manage(layerEntry.EnumerateBundles().ToList(), App.AssetManager.GetEbxEntry(prefabName));
+                    }
+
+                    AddedLayer = layerEntry;
+
+                    App.AssetManager.ModifyEbx(layerEntry.Name, layerAsset);
+
+                    layer.AddEntity(entity);
+
+                    if (addToScreen)
+                    {
+                        screen.AddEntity(entity, selectEntity);
+                    }
+
+                    entities.Add(entity);
+                    count--;
+                }
+
+                return entities;
+            }
+        }
+
+        private void DeleteEntity(Entities.Entity entity)
+        {
+            var result = FrostyMessageBox.Show("Are you sure you want to delete the selected entity?", "Level Editor", MessageBoxButton.YesNo);
+            if (result == MessageBoxResult.No)
+                return;
+
+            bool removed = false;
+            if (entity.Owner is StaticModelGroupElementEntity staticEntity)
+            {
+                // don't know of a simple way of deleting a static model so this'll have to do for now
+                var matrix = staticEntity.GetTransform();
+                matrix.TranslationVector = new Vector3(DeletedEntityPos, DeletedEntityPos, DeletedEntityPos);
+
+                staticEntity.SetTransform(matrix, true);
+                (staticEntity.Parent as StaticModelGroupEntity).UpdateData(staticEntity);
+
+                removed = true;
+            }
+            else if (entity.Owner is ReferenceObject objEntity)
+            {
+                var layerAsset = LoadedAssetManager.Instance.GetEbxAsset(objEntity.Owner.FileGuid);
+                layerAsset.RemoveObject(objEntity);
+
+                if (entity.Owner.Parent is WorldPartReferenceObject worldPart)
+                {
+                    worldPart.RemoveEntity(objEntity);
+                }
+                else if (entity.Owner.Parent is SubWorldReferenceObject subWorld)
+                {
+                    subWorld.RemoveEntity(objEntity);
+                }
+
+                App.AssetManager.ModifyEbx(App.AssetManager.GetEbxEntry(layerAsset.FileGuid).Name, layerAsset);
+                removed = true;
+            }
+
+            if (removed)
+            {
+                entity.Owner.Layer.RemoveEntity(entity.Owner);
+                screen.RemoveEntity(entity.Owner);
+                ClearSelection();
+                return;
+            }
+
+            App.Logger.LogError($"Failed to delete entity of type {entity.Owner.GetType().Name}. Can only delete static models & references for now.");
+        }
+
+        private PointerRef CreateRef(string assetPath, EbxAsset asset)
+        {
+            EbxAssetEntry entry = App.AssetManager.GetEbxEntry(assetPath);
+            EbxAsset refAsset = App.AssetManager.GetEbx(entry);
+
+            asset.AddDependency(entry.Guid);
+
+            return new PointerRef(new EbxImportReference()
+            {
+                FileGuid = entry.Guid,
+                ClassGuid = refAsset.RootInstanceGuid
+            });
+        }
+
         //protected override void Initialize()
         public override void Initialize()
         {
@@ -241,6 +576,12 @@ namespace LevelEditorPlugin.Editors
                     Task = task,
                     Logger = logger
                 };
+
+                if (!MeshVariationDb.IsLoaded)
+                {
+                    MeshVariationDb.LoadVariations(task);
+                }
+                MeshVariationDb.LoadModifiedVariations();
 
                 world = new EntityWorld();
                 WorldReferenceObject refObj = new Entities.WorldReferenceObject(Asset.FileGuid, RootObject as WorldData, asset, world);
@@ -265,7 +606,7 @@ namespace LevelEditorPlugin.Editors
                 logger.LogWarning("Failed to create {0} assets, their AssetData was null! This shouldn't affect anything too much.", LoadedAssetManager.Instance.FailedAssets);
             }
 
-            logger.Log($"Level loaded in {timer.Elapsed.ToString()}");
+            logger.Log($"Level loaded in {timer.Elapsed}");
 
             DockManager.AddItemOnLoad(new LayersViewModel(this));
             DockManager.AddItemOnLoad(new InstancesViewModel(this, null));
@@ -273,6 +614,28 @@ namespace LevelEditorPlugin.Editors
             DockManager.AddItemOnLoad(new TimelineViewModel(this));
             DockManager.AddItemOnLoad(new TerrainLayersViewModel(this));
             DockManager.AddItemOnLoad(new SchematicsViewModel(this, rootLayer));
+
+            var layers = new List<SceneLayer>();
+            RootLayer.CollectLayers(layers);
+            foreach (var item in layers)
+            {
+                if (AddedLayer != null && AddedSceneLayer != null)
+                    break;
+
+                if (item.LayerName == "static_instances" || !item.IsVisible)
+                    continue;
+
+                var entities = new List<Entities.Entity>();
+                item.CollectEntities(entities);
+                foreach (var entity in entities.Where(e => e is ReferenceObject))
+                {
+                    AddedLayer = App.AssetManager.GetEbxEntry(LoadedAssetManager.Instance.GetEbxAsset(entity.Owner.FileGuid).FileGuid);
+                    AddedSceneLayer = item;
+                    break;
+                }
+            }
+
+            screen.OnKeyUp += Screen_OnKeyUp;
         }
     }
 }

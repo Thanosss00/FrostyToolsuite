@@ -1,5 +1,6 @@
 ﻿using Frosty.Core;
 using Frosty.Core.Controls;
+using Frosty.Core.Viewport;
 using Frosty.Core.Windows;
 using FrostySdk.Interfaces;
 using LevelEditorPlugin.Managers;
@@ -120,6 +121,25 @@ namespace LevelEditorPlugin.Editors
                     Logger = logger
                 };
 
+                if (!MeshVariationDb.IsLoaded)
+                {
+                    MeshVariationDb.LoadVariations(task);
+                }
+                MeshVariationDb.LoadModifiedVariations();
+
+#if GW1
+                FrostySdk.Ebx.SpatialReferenceObjectData objectData = new FrostySdk.Ebx.SpatialReferenceObjectData()
+                {
+                    Blueprint = new FrostySdk.Ebx.PointerRef(new FrostySdk.IO.EbxImportReference()
+                    {
+                        FileGuid = Asset.FileGuid,
+                        ClassGuid = Asset.RootInstanceGuid
+                    })
+                };
+
+                world = new EntityWorld();
+                SpatialReferenceObject refObj = (SpatialReferenceObject)Entity.CreateEntity(objectData, Asset.FileGuid, world);
+#else
                 FrostySdk.Ebx.SpatialPrefabReferenceObjectData objectData = new FrostySdk.Ebx.SpatialPrefabReferenceObjectData()
                 {
                     Blueprint = new FrostySdk.Ebx.PointerRef(new FrostySdk.IO.EbxImportReference()
@@ -130,8 +150,8 @@ namespace LevelEditorPlugin.Editors
                 };
 
                 world = new EntityWorld();
-                SpatialPrefabReferenceObject refObj = (Entities.SpatialPrefabReferenceObject)Entities.Entity.CreateEntity(objectData, Asset.FileGuid, world);
-
+                SpatialPrefabReferenceObject refObj = (SpatialPrefabReferenceObject)Entity.CreateEntity(objectData, Asset.FileGuid, world);
+#endif
                 rootLayer = refObj.GetLayer();
 
                 viewport.SetPaused(true);

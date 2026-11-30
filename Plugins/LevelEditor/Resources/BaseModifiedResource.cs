@@ -17,10 +17,26 @@ namespace LevelEditorPlugin.Resources
         private int modificationCount;
         private ResAssetEntry resEntry;
 
+        public ResAssetEntry Entry
+        {
+            get => resEntry;
+            set => resEntry = value;
+        }
+
+        public BaseModifiedResource()
+        {
+            modificationCount = 0;
+        }
+
         public BaseModifiedResource(ResAssetEntry inEntry)
+            : this()
         {
             resEntry = inEntry;
-            modificationCount = 0;
+        }
+
+        public void SetModificationCount(int inCount)
+        {
+            modificationCount = inCount;
         }
 
         public void UpdateData(Resource resource)

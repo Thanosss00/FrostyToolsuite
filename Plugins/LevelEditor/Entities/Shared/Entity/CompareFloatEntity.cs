@@ -2,13 +2,13 @@ using System.Collections.Generic;
 
 namespace LevelEditorPlugin.Entities
 {
-	[EntityBinding(DataType = typeof(FrostySdk.Ebx.CompareFloatEntityData))]
-#if GW2
-	public class CompareFloatEntity : LogicEntity, IEntityData<FrostySdk.Ebx.CompareFloatEntityData>
+    [EntityBinding(DataType = typeof(FrostySdk.Ebx.CompareFloatEntityData))]
+#if true
+    public class CompareFloatEntity : LogicEntity, IEntityData<FrostySdk.Ebx.CompareFloatEntityData>
 #else
     public class CompareFloatEntity : CompareEntityBase, IEntityData<FrostySdk.Ebx.CompareFloatEntityData>
 #endif
-	{
+    {
         protected readonly int Property_A = Frosty.Hash.Fnv1.HashString("A");
         protected readonly int Property_B = Frosty.Hash.Fnv1.HashString("B");
         protected readonly int Event_In = Frosty.Hash.Fnv1.HashString("In");
@@ -18,8 +18,8 @@ namespace LevelEditorPlugin.Entities
         protected readonly int Event_ALessEqualB = Frosty.Hash.Fnv1.HashString("A<=B");
 
         public new FrostySdk.Ebx.CompareFloatEntityData Data => data as FrostySdk.Ebx.CompareFloatEntityData;
-		public override string DisplayName => "CompareFloat";
-		public override FrostySdk.Ebx.Realm Realm => Data.Realm;
+        public override string DisplayName => "CompareFloat";
+        public override FrostySdk.Ebx.Realm Realm => Data.Realm;
         public override IEnumerable<ConnectionDesc> Events
         {
             get => new List<ConnectionDesc>()
@@ -49,8 +49,8 @@ namespace LevelEditorPlugin.Entities
         protected Event<OutputEvent> aLessEqualsBEvent;
 
         public CompareFloatEntity(FrostySdk.Ebx.CompareFloatEntityData inData, Entity inParent)
-			: base(inData, inParent)
-		{
+            : base(inData, inParent)
+        {
             SetFlags(EntityFlags.HasLogic);
             aProperty = new Property<float>(this, Property_A, Data.A);
             bProperty = new Property<float>(this, Property_B, Data.B);
@@ -59,7 +59,7 @@ namespace LevelEditorPlugin.Entities
             aGreaterEqualsBEvent = new Event<OutputEvent>(this, Event_AGreaterEqualsB);
             aLessBEvent = new Event<OutputEvent>(this, Event_ALessB);
             aLessEqualsBEvent = new Event<OutputEvent>(this, Event_ALessEqualB);
-		}
+        }
 
         public override void BeginSimulation()
         {

@@ -1,3 +1,4 @@
+#if !GW1
 using System;
 using System.Collections.Generic;
 using MathOpCode = FrostySdk.Ebx.MathOpCode;
@@ -26,9 +27,9 @@ namespace LevelEditorPlugin.Entities
         Ceil = 2087759878
     }
 
-	[EntityBinding(DataType = typeof(FrostySdk.Ebx.MathEntityData))]
-	public class MathEntity : LogicEntity, IEntityData<FrostySdk.Ebx.MathEntityData>
-	{
+    [EntityBinding(DataType = typeof(FrostySdk.Ebx.MathEntityData))]
+    public class MathEntity : LogicEntity, IEntityData<FrostySdk.Ebx.MathEntityData>
+    {
         private class Stack
         {
             private List<IList> values = new List<IList>();
@@ -81,9 +82,9 @@ namespace LevelEditorPlugin.Entities
         protected readonly int Event_OnCalculate = Frosty.Hash.Fnv1.HashString("OnCalculate");
         protected readonly int Property_Out = Frosty.Hash.Fnv1.HashString("Out");
 
-		public new FrostySdk.Ebx.MathEntityData Data => data as FrostySdk.Ebx.MathEntityData;
-		public override string DisplayName => "Math";
-		public override FrostySdk.Ebx.Realm Realm => Data.Realm;
+        public new FrostySdk.Ebx.MathEntityData Data => data as FrostySdk.Ebx.MathEntityData;
+        public override string DisplayName => "Math";
+        public override FrostySdk.Ebx.Realm Realm => Data.Realm;
         public override IEnumerable<ConnectionDesc> Events
         {
             get
@@ -94,7 +95,7 @@ namespace LevelEditorPlugin.Entities
                     outEvents.Add(new ConnectionDesc("In", Direction.In));
                 }
 #if !NFS16
-                outEvents.Add(new ConnectionDesc("OnCalculate", Direction.Out)); 
+                outEvents.Add(new ConnectionDesc("OnCalculate", Direction.Out));
 #endif
                 return outEvents;
             }
@@ -148,8 +149,8 @@ namespace LevelEditorPlugin.Entities
         private List<string> m_header = new List<string>();
 
         public MathEntity(FrostySdk.Ebx.MathEntityData inData, Entity inParent)
-			: base(inData, inParent)
-		{
+            : base(inData, inParent)
+        {
             SetFlags(EntityFlags.HasLogic);
             BuildExpressionString();
             foreach (MathEntityInstruction instruction in Data.Assembly.Instructions)
@@ -164,7 +165,7 @@ namespace LevelEditorPlugin.Entities
                     case MathOpCode.MathOpCode_InputV3: paramProperties.Add(new Property<Vec3>(this, instruction.Param1)); break;
                     case MathOpCode.MathOpCode_InputV4: paramProperties.Add(new Property<Vec4>(this, instruction.Param1)); break;
                     case MathOpCode.MathOpCode_Return:
-                    {
+                        {
                             switch((MathEntityType)instruction.Param1)
                             {
                                 case MathEntityType.MathEntityType_Bool:      outProperty = new Property<bool>(this, Property_Out); break;
@@ -175,8 +176,8 @@ namespace LevelEditorPlugin.Entities
                                 case MathEntityType.MathEntityType_Vec4:      outProperty = new Property<Vec4>(this, Property_Out); break;
                                 case MathEntityType.MathEntityType_Transform: outProperty = new Property<LinearTransform>(this, Property_Out); break;
                             }
-                    }
-                    break;
+                        }
+                        break;
                 }
             }
 
@@ -289,7 +290,7 @@ namespace LevelEditorPlugin.Entities
 
                     // functions
                     case MathOpCode.MathOpCode_Func: stack.AddValue(RunFunction(instruction.Param1, Data.Assembly.FunctionCalls[instruction.Param2]), instruction.Result); break;
-                    
+
                     // return
                     case MathOpCode.MathOpCode_Return:
                         {
@@ -661,3 +662,4 @@ namespace LevelEditorPlugin.Entities
     }
 }
 
+#endif

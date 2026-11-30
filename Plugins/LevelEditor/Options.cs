@@ -33,6 +33,11 @@ namespace LevelEditorPlugin.Options
         [Description("Enables the Spatial Prefab Blueprint Editor")]
         public bool SpatialPrefabBlueprintEditorEnabled { get; set; } = true;
 
+        [Category("General")]
+        [DisplayName("Manage Bundles For Objects")]
+        [Description("Automatically assigns the bundles from the layer asset to all dependencies of the added objects, including Res/Chunks. Can sometimes crash the game, the Bundle Manager is experimental")]
+        public bool BundleManagerEnabled { get; set; } = false;
+
         #endregion
 
         #region Viewport
@@ -61,6 +66,7 @@ namespace LevelEditorPlugin.Options
             ObjectBlueprintEditorEnabled = Config.Get<bool>("ObjectBlueprintEditorEnabled", true);
             LogicPrefabBlueprintEditorEnabled = Config.Get<bool>("LogicPrefabBlueprintEditorEnabled", true);
             SpatialPrefabBlueprintEditorEnabled = Config.Get<bool>("SpatialPrefabBlueprintEditorEnabled", true);
+            BundleManagerEnabled = Config.Get<bool>("BundleManagerEnabled", false);
             ShowGroundGrid = Config.Get<bool>("ShowGroundGrid", false);
             CameraMovementSpeed = Config.Get<float>("CameraMovementSpeed", 10.0f);
             CameraRotationSensitivity = Config.Get<float>("CameraRotationSensitivity", 0.015f);
@@ -73,6 +79,7 @@ namespace LevelEditorPlugin.Options
             Config.Add("ObjectBlueprintEditorEnabled", ObjectBlueprintEditorEnabled);
             Config.Add("LogicPrefabBlueprintEditorEnabled", LogicPrefabBlueprintEditorEnabled);
             Config.Add("SpatialPrefabBlueprintEditorEnabled", SpatialPrefabBlueprintEditorEnabled);
+            Config.Add("BundleManagerEnabled", BundleManagerEnabled);
             Config.Add("ShowGroundGrid", ShowGroundGrid);
             Config.Add("CameraMovementSpeed", CameraMovementSpeed);
             Config.Add("CameraRotationSensitivity", CameraRotationSensitivity);

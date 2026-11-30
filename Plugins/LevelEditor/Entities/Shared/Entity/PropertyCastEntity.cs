@@ -1,11 +1,12 @@
 using System.Collections.Generic;
 using CString = FrostySdk.Ebx.CString;
 
+#if !GW2
 namespace LevelEditorPlugin.Entities
 {
-	[EntityBinding(DataType = typeof(FrostySdk.Ebx.PropertyCastEntityData))]
-	public class PropertyCastEntity : LogicEntity, IEntityData<FrostySdk.Ebx.PropertyCastEntityData>
-	{
+    [EntityBinding(DataType = typeof(FrostySdk.Ebx.PropertyCastEntityData))]
+    public class PropertyCastEntity : LogicEntity, IEntityData<FrostySdk.Ebx.PropertyCastEntityData>
+    {
         protected readonly int Property_BoolValue = Frosty.Hash.Fnv1.HashString("BoolValue");
         protected readonly int Property_FloatValue = Frosty.Hash.Fnv1.HashString("FloatValue");
         protected readonly int Property_IntValue = Frosty.Hash.Fnv1.HashString("IntValue");
@@ -18,8 +19,8 @@ namespace LevelEditorPlugin.Entities
         protected readonly int Property_CastToString = Frosty.Hash.Fnv1.HashString("CastToString");
 
         public new FrostySdk.Ebx.PropertyCastEntityData Data => data as FrostySdk.Ebx.PropertyCastEntityData;
-		public override string DisplayName => "PropertyCast";
-		public override FrostySdk.Ebx.Realm Realm => Data.Realm;
+        public override string DisplayName => "PropertyCast";
+        public override FrostySdk.Ebx.Realm Realm => Data.Realm;
         public override IEnumerable<ConnectionDesc> Properties
         {
             get => new List<ConnectionDesc>()
@@ -49,13 +50,15 @@ namespace LevelEditorPlugin.Entities
         protected Property<CString> castToStringProperty;
 
         public PropertyCastEntity(FrostySdk.Ebx.PropertyCastEntityData inData, Entity inParent)
-			: base(inData, inParent)
-		{
+            : base(inData, inParent)
+        {
             SetFlags(EntityFlags.HasLogic);
             boolValueProperty = new Property<bool>(this, Property_BoolValue, Data.BoolValue);
             floatValueProperty = new Property<float>(this, Property_FloatValue, Data.FloatValue);
             intValueProperty = new Property<int>(this, Property_IntValue, Data.IntValue);
-            uintValueProperty = new Property<uint>(this, Property_UintValue, Data.UintValue);
+#if !MASS_EFFECT && !SWBF2 && !GW1
+            uintValueProperty = new Property<uint>(this, Property_UintValue, Data.UIntValue);
+#endif
             stringValueProperty = new Property<CString>(this, Property_StringValue, Data.StringValue);
 
             castToBoolProperty = new Property<bool>(this, Property_CastToBool, false);
@@ -63,7 +66,7 @@ namespace LevelEditorPlugin.Entities
             castToIntProperty = new Property<int>(this, Property_CastToInt, 0);
             castToUintProperty = new Property<uint>(this, Property_CastToUint, 0);
             castToStringProperty = new Property<CString>(this, Property_CastToString, "");
-		}
+        }
 
         public override void OnPropertyChanged(int propertyHash)
         {
@@ -84,7 +87,9 @@ namespace LevelEditorPlugin.Entities
                 castToIntProperty.Value = (int)floatValue;
                 castToUintProperty.Value = (uint)floatValue;
                 castToFloatProperty.Value = floatValue;
+#if !GW1
                 castToStringProperty.Value = floatValue.ToString($"F{Data.Precision}");
+#endif
                 return;
             }
             else if (propertyHash == intValueProperty.NameHash)
@@ -118,3 +123,4 @@ namespace LevelEditorPlugin.Entities
     }
 }
 
+#endif

@@ -124,6 +124,17 @@ namespace LevelEditorPlugin.Layers
             }
         }
 
+        public void RemoveEntity(Entities.Entity inEntity)
+        {
+            if (Entities.Contains(inEntity.Owner))
+            {
+                Entities.Remove(inEntity.Owner);
+                return;
+            }
+
+            Frosty.Core.App.Logger.LogWarning("Couldn't remove entity from SceneLayer");
+        }
+
         public void CollectEntities(List<Entities.Entity> entities)
         {
             if (isVisible)
@@ -143,6 +154,7 @@ namespace LevelEditorPlugin.Layers
             entities.AddRange(Entities.Where(e => e is Entities.ILogicEntity));
             entities.AddRange(ChildLayers.Where(l => l.Entity is Entities.SubWorldReferenceObject).Select(l => l.Entity));
 
+#if !GW1
             foreach (SceneLayer layer in ChildLayers)
             {
                 if (layer.Entity is Entities.LayerReferenceObject)
@@ -150,12 +162,14 @@ namespace LevelEditorPlugin.Layers
                     layer.CollectLogicEntities(entities);
                 }
             }
+#endif
         }
 
         // temp function
         public void CollectComponentEntities(List<Entities.Entity> entities)
         {
             entities.AddRange(Entities.Where(e => e is Entities.IComponentEntity));
+#if !GW1
             foreach (SceneLayer layer in ChildLayers)
             {
                 if (layer.Entity is Entities.LayerReferenceObject)
@@ -163,12 +177,14 @@ namespace LevelEditorPlugin.Layers
                     layer.CollectComponentEntities(entities);
                 }
             }
+#endif
         }
 
         // temp function
         public void CollectTimelines(List<Entities.Entity> timelines)
         {
             timelines.AddRange(Entities.Where(e => e is Entities.TimelineEntity));
+#if !GW1
             foreach (SceneLayer layer in ChildLayers)
             {
                 if (layer.Entity is Entities.LayerReferenceObject)
@@ -176,6 +192,7 @@ namespace LevelEditorPlugin.Layers
                     layer.CollectTimelines(timelines);
                 }
             }
+#endif
         }
 
         public void CollectLayers(List<SceneLayer> layers)
@@ -185,6 +202,25 @@ namespace LevelEditorPlugin.Layers
             {
                 layer.CollectLayers(layers);
             }
+        }
+
+        public void ClearLayers()
+        {
+            var layers = new List<SceneLayer>();
+            CollectLayers(layers);
+
+            foreach (SceneLayer layer in ChildLayers)
+                layer.IsVisible = false;
+
+            ChildLayers.Clear();
+            LayerModified?.Invoke(this, EventArgs.Empty);
+        }
+
+        public void AddLayer(SceneLayer layer)
+        {
+            ChildLayers.Add(layer);
+            layer.IsVisible = IsVisible;
+            LayerModified?.Invoke(this, EventArgs.Empty);
         }
 
         private void AddComponents(Entities.IComponentEntity componentEntity)
@@ -201,5 +237,6 @@ namespace LevelEditorPlugin.Layers
 
         public event EventHandler<LayerVisibilityChangedEventArgs> VisibilityChanged;
         public event EventHandler<LayerSelectionChangedEventArgs> SelectionChanged;
+        public event EventHandler LayerModified;
     }
 }

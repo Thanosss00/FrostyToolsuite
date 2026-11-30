@@ -1,10 +1,11 @@
 using System.Collections.Generic;
 
+#if !GW2 && !GW1
 namespace LevelEditorPlugin.Entities
 {
-	[EntityBinding(DataType = typeof(FrostySdk.Ebx.CompareIntEntityData))]
-	public class CompareIntEntity : CompareEntityBase, IEntityData<FrostySdk.Ebx.CompareIntEntityData>
-	{
+    [EntityBinding(DataType = typeof(FrostySdk.Ebx.CompareIntEntityData))]
+    public class CompareIntEntity : CompareEntityBase, IEntityData<FrostySdk.Ebx.CompareIntEntityData>
+    {
         protected readonly int Property_A = Frosty.Hash.Fnv1.HashString("A");
         protected readonly int Property_B = Frosty.Hash.Fnv1.HashString("B");
         protected readonly int Event_In = Frosty.Hash.Fnv1.HashString("In");
@@ -16,8 +17,8 @@ namespace LevelEditorPlugin.Entities
         protected readonly int Event_ANotEqualB = Frosty.Hash.Fnv1.HashString("A!=B");
 
         public new FrostySdk.Ebx.CompareIntEntityData Data => data as FrostySdk.Ebx.CompareIntEntityData;
-		public override string DisplayName => "CompareInt";
-		public override FrostySdk.Ebx.Realm Realm => Data.Realm;
+        public override string DisplayName => "CompareInt";
+        public override FrostySdk.Ebx.Realm Realm => Data.Realm;
         public override IEnumerable<ConnectionDesc> Events
         {
             get => new List<ConnectionDesc>()
@@ -51,8 +52,8 @@ namespace LevelEditorPlugin.Entities
         protected Event<OutputEvent> aNotEqualBEvent;
 
         public CompareIntEntity(FrostySdk.Ebx.CompareIntEntityData inData, Entity inParent)
-			: base(inData, inParent)
-		{
+            : base(inData, inParent)
+        {
             SetFlags(EntityFlags.HasLogic);
             aProperty = new Property<int>(this, Property_A, Data.A);
             bProperty = new Property<int>(this, Property_B, Data.B);
@@ -113,3 +114,4 @@ namespace LevelEditorPlugin.Entities
     }
 }
 
+#endif

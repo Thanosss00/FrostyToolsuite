@@ -17,6 +17,7 @@ using System.Runtime.InteropServices;
 using System.IO;
 using LevelEditorPlugin.Library.Image;
 using Frosty.Core;
+using Key = System.Windows.Input.Key;
 
 namespace LevelEditorPlugin.Screens
 {
@@ -88,7 +89,7 @@ namespace LevelEditorPlugin.Screens
         public override void Render(D3D11.DeviceContext context, MeshRenderPath renderPath)
         {
             Matrix cameraTransform = Screens.LevelEditorScreen.EditorCamera.WorldMatrix;
-            
+
             float distToCamera = (Transform.TranslationVector - cameraTransform.TranslationVector).Length();
             Scale = Math.Max(distToCamera / 5.0f, 0.125f);
 
@@ -142,7 +143,7 @@ namespace LevelEditorPlugin.Screens
         public Matrix Transform
         {
             get => renderProxy.Transform;
-            set 
+            set
             {
                 if (renderProxy.Transform != value)
                 {
@@ -315,7 +316,7 @@ namespace LevelEditorPlugin.Screens
                     Vector3 outPosition;
                     Plane axisPlane = new Plane(m.TranslationVector, Vector3.UnitX);
                     rayCast.Intersects(ref axisPlane, out outPosition);
-                    
+
                     m.TranslationVector = new Vector3(Transform.TranslationVector.X, Transform.TranslationVector.Y, outPosition.Z + offset);
                     Transform = m;
                 }
@@ -376,6 +377,28 @@ namespace LevelEditorPlugin.Screens
         }
     }
 
+    public class OnKeyUpEventArgs : EventArgs
+    {
+        public Key Key { get; private set; }
+        public Entity Entity { get; private set; }
+
+        public OnKeyUpEventArgs(Key key, Entity entity)
+        {
+            Key = key;
+            Entity = entity;
+        }
+    }
+
+    public class SelectedEntityAddedEventArgs : EventArgs
+    {
+        public Entity Entity { get; private set; }
+
+        public SelectedEntityAddedEventArgs(Entity entity)
+        {
+            Entity = entity;
+        }
+    }
+
     public class LevelEditorScreen : DeferredRenderScreen2
     {
         public bool ShowTaskWindow { get; set; }
@@ -392,27 +415,47 @@ namespace LevelEditorPlugin.Screens
         private BindableDepthTexture gizmoDepthTexture;
 
         public event EventHandler<SelectedEntityChangedEventArgs> SelectedEntityChanged;
+        public event EventHandler<SelectedEntityAddedEventArgs> EntityAdded;
+        public event EventHandler EntityRemoved;
+
+        public event EventHandler<OnKeyUpEventArgs> OnKeyUp;
 
         public LevelEditorScreen(bool groundVisibleByDefault = false)
         {
             GroundVisible = groundVisibleByDefault;
             translateGizmo = new TranslateGizmo();
 
-            renderTasks.Enqueue(state => 
+            renderTasks.Enqueue(state =>
             {
                 translateGizmo.CreateRenderProxy(state);
 
             });
         }
 
-        public void AddEntity(Entity entity)
+        //public void AddEntity(Entity entity)
+        public void AddEntity(Entity entity, bool selectEntity = false)
         {
             renderTasks.Enqueue((RenderCreateState state) =>
             {
                 List<RenderProxy> newProxies = new List<RenderProxy>();
                 entity.CreateRenderProxy(newProxies, state);
                 proxies.AddRange(newProxies);
+
+                if (selectEntity)
+                    SelectEntity(entity);
             });
+
+            EntityAdded?.Invoke(this, new SelectedEntityAddedEventArgs(entity));
+        }
+
+        public void RemoveEntity(Entity entity)
+        {
+            renderTasks.Enqueue((RenderCreateState state) =>
+            {
+                proxies.RemoveAll(proxy => proxy.OwnerEntity.Owner == entity);
+            });
+
+            EntityRemoved?.Invoke(this, EventArgs.Empty);
         }
 
         public override void Update(double timestep)
@@ -424,7 +467,8 @@ namespace LevelEditorPlugin.Screens
             {
                 if (selectedProxies.Count > 0 && selectedProxies[0].OwnerEntity.RequiresTransformUpdate)
                 {
-                    translateGizmo.Transform = Matrix.Translation((selectedProxies[0].OwnerEntity as ISpatialEntity).GetTransform().TranslationVector);
+                    //translateGizmo.Transform = Matrix.Translation((selectedProxies[0].OwnerEntity.Owner as ISpatialEntity).GetTransform().TranslationVector);
+                    translateGizmo.Transform = Matrix.Translation((selectedProxies[0].OwnerEntity.Owner as ISpatialEntity).GetTransform().TranslationVector);
                 }
             }
 
@@ -601,6 +645,32 @@ namespace LevelEditorPlugin.Screens
                 foreach (RenderProxy proxy in selectedProxies)
                     proxy.SetSelected(state, true);
             });
+
+            SelectedEntityChanged?.Invoke(this, new SelectedEntityChangedEventArgs(entity));
+        }
+
+        public void UpdateMeshMaterials(Entity entity)
+        {
+            renderTasks.Enqueue((state) =>
+            {
+                var proxy = proxies.FirstOrDefault(p => p.OwnerEntity.Owner == entity);
+                if (proxy == null)
+                    return;
+
+                proxy.UpdateMaterial(state);
+            });
+        }
+
+        protected override void RenderMeshes(MeshRenderPath renderPath, List<MeshRenderInstance> meshList)
+        {
+            if (renderPath == MeshRenderPath.Selection && selectedProxies.Count > 0)
+            {
+                List<MeshRenderInstance> selected = selectedProxies.Select(p => p.GetInstance(p.CurrentDistanceToCamera)).ToList();
+                base.RenderMeshes(renderPath, selected);
+                return;
+            }
+
+            base.RenderMeshes(renderPath, meshList);
         }
 
         public void CenterOnSelection()
@@ -631,7 +701,7 @@ namespace LevelEditorPlugin.Screens
 
             BoundingFrustum cameraFrustum = BoundingFrustum.FromCamera(worldMatrix.TranslationVector, worldMatrix.Backward, worldMatrix.Down, currentCamera.FOV, currentCamera.GetNearClip(), currentCamera.GetFarClip(), currentCamera.AspectRatio);
             List<MeshRenderInstance> instancesInView = new List<MeshRenderInstance>();
-            
+
             sprites.Clear();
             foreach (RenderProxy proxy in proxies)
             {
@@ -640,7 +710,7 @@ namespace LevelEditorPlugin.Screens
                 float height = cameraFrustum.GetHeightAtDepth(dist);
 
                 BoundingSphere bSphere = BoundingSphere.FromBox(proxy.BoundingBox);
-                float wratio =  (bSphere.Radius * 2) / width;
+                float wratio = (bSphere.Radius * 2) / width;
                 float hratio = (bSphere.Radius * 2) / height;
                 float screenSize = (wratio > hratio) ? wratio : hratio;
 
@@ -707,6 +777,16 @@ namespace LevelEditorPlugin.Screens
         }
         private MouseButtonData mouseButtonData;
 
+        public override void KeyUp(int key)
+        {
+            base.KeyUp(key);
+
+            if (selectedProxies.Count == 0)
+                return;
+
+            OnKeyUp?.Invoke(this, new OnKeyUpEventArgs((Key)key, selectedProxies[0].OwnerEntity));
+        }
+
         public override void MouseDown(int x, int y, MouseButton button)
         {
             if (translateGizmo.MouseDown(x, y, GetHitTestRay(x, y), button))
@@ -722,7 +802,7 @@ namespace LevelEditorPlugin.Screens
                 }
             }
 
-            base.MouseDown(x, y, button);
+            base.MouseDown(x, y, button == MouseButton.Left ? MouseButton.None : button);
         }
 
         public override void MouseUp(int x, int y, MouseButton button)
@@ -776,7 +856,7 @@ namespace LevelEditorPlugin.Screens
                     if (hits.Count > 0)
                     {
                         hits.Sort((a, b) => { return a.Item2.CompareTo(b.Item2); });
-                        proxy = hits[0].Item1.RenderMesh as RenderProxy;                        
+                        proxy = hits[0].Item1.RenderMesh as RenderProxy;
                     }
 
                     Entity entityToSelect = (proxy != null)
@@ -872,7 +952,7 @@ namespace LevelEditorPlugin.Screens
             Viewport.Context.InputAssembler.InputLayout = null;
             Viewport.Context.VertexShader.Set(vsFullscreenQuad);
             Viewport.Context.VertexShader.SetConstantBuffer(0, commonConstants.Buffer);
-            Viewport.Context.PixelShader.Set(psResolve);
+            Viewport.Context.PixelShader.Set(psSelectionOutline);
             Viewport.Context.PixelShader.SetShaderResources(0, new D3D11.ShaderResourceView[]
             {
                 finalColorTexture.SRV,

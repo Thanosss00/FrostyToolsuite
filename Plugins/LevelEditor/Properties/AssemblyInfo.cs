@@ -8,6 +8,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Windows;
+using FrostySdk;
 //using FrostySdk.Managers.Entries;
 
 // Setting ComVisible to false makes the types in this assembly not visible
@@ -41,7 +42,7 @@ using System.Windows;
 [assembly: RegisterAssetDefinition("LogicPrefabBlueprint", typeof(LogicPrefabAssetDefinition))]
 [assembly: RegisterAssetDefinition("SpatialPrefabBlueprint", typeof(SpatialPrefabAssetDefinition))]
 
-[assembly:RegisterCustomHandler(CustomHandlerType.Res, typeof(HavokPhysicsDataActionHandler), ResType = ResourceType.HavokPhysicsData)]
+// [assembly:RegisterCustomHandler(CustomHandlerType.Res, typeof(HavokPhysicsDataActionHandler), ResType = ResourceType.HavokPhysicsData)]
 
 // various shaders used by the level editor
 [assembly: RegisterUserShader("TerrainShader", "TerrainShader")]
@@ -50,3 +51,19 @@ using System.Windows;
 [assembly: RegisterUserShader("LevelShader", "LevelShader")]
 
 [assembly: RegisterOptionsExtension(typeof(LevelEditorOptions))]
+
+#if SWBF2
+[assembly: PluginValidForProfile((int)ProfileVersion.StarWarsBattlefrontII)]
+#endif
+
+#if GW2
+[assembly: PluginValidForProfile((int)ProfileVersion.PlantsVsZombiesGardenWarfare2)]
+#endif
+
+#if MASS_EFFECT
+[assembly: PluginValidForProfile((int)ProfileVersion.MassEffectAndromeda)]
+#endif
+
+#if GW1
+[assembly: PluginValidForProfile((int)ProfileVersion.PlantsVsZombiesGardenWarfare)]
+#endif

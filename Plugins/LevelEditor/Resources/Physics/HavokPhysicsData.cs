@@ -1,18 +1,16 @@
-﻿using FrostySdk.IO;
+﻿using Frosty.Core;
+using FrostySdk;
+using FrostySdk.IO;
 using FrostySdk.Managers;
+//using FrostySdk.Managers.Entries;
 using FrostySdk.Resources;
+using LevelEditorPlugin.Editors;
+using LevelEditorPlugin.Resources.Hkx;
+using SharpDX;
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using SharpDX;
 using System.IO;
-using FrostySdk;
-using Frosty.Core.Mod;
-using Frosty.Core.IO;
-//using FrostySdk.Managers.Entries;
-using LevelEditorPlugin.Resources.Hkx;
+using System.Linq;
 
 namespace LevelEditorPlugin.Resources
 {
@@ -105,13 +103,13 @@ namespace LevelEditorPlugin.Resources
                 public List<hkpTreeNode> Nodes { get; set; }
                 public hkpDomain Domain { get; set; }
 
-                public void Serialize(NativeReader reader)
+                public void Serialize(NativeReader reader, bool is64bits = false)
                 {
                     Nodes = new List<hkpTreeNode>();
                     Domain = new hkpDomain();
 
                     int NumTreeNodes = reader.ReadInt();
-                    reader.BaseStream.Seek(8, SeekOrigin.Current);
+                    reader.BaseStream.Seek(is64bits ? 4 : 8, SeekOrigin.Current);
 
                     Domain.Serialize(reader);
                 }
@@ -132,6 +130,41 @@ namespace LevelEditorPlugin.Resources
 
             public override void Serialize(NativeReader reader, HkxHeader header)
             {
+                if (ProfilesLibrary.DataVersion == (int)ProfileVersion.PlantsVsZombiesGardenWarfare)
+                {
+                    if (header.Bits == 64)
+                    {
+                        reader.BaseStream.Seek(17, SeekOrigin.Current);
+                        DispatchType = reader.ReadByte();
+                        BitsPerKey = reader.ReadByte();
+                        ShapeInfoCodecType = reader.ReadByte();
+                        reader.BaseStream.Seek(4, SeekOrigin.Current);
+                        UserData = reader.ReadUInt();
+                        reader.BaseStream.Seek(4, SeekOrigin.Current);
+                        BvTreeType = reader.ReadByte();
+                        reader.BaseStream.Seek(15, SeekOrigin.Current);
+                        NumBitsForChildShapeKey = reader.ReadByte();
+                        reader.BaseStream.Seek(15, SeekOrigin.Current);
+                        int NumInstances64 = reader.ReadInt();
+                        reader.BaseStream.Seek(52, SeekOrigin.Current);
+
+                        Tree = new hkpTree();
+                        Tree.Serialize(reader, true);
+
+                        reader.BaseStream.Seek(16, SeekOrigin.Current);
+                        Instances = new List<hkpInstance>();
+
+                        for (int i = 0; i < NumInstances64; i++)
+                        {
+                            hkpInstance CurInstance = new hkpInstance();
+                            CurInstance.Serialize(reader);
+                            reader.BaseStream.Seek(16, SeekOrigin.Current);
+                            Instances.Add(CurInstance);
+                        }
+                        return;
+                    }
+                }
+
                 reader.BaseStream.Seek(9, SeekOrigin.Current);
                 DispatchType = reader.ReadByte();
                 BitsPerKey = reader.ReadByte();
@@ -328,13 +361,16 @@ namespace LevelEditorPlugin.Resources
                 reader.Position += 0x20;
                 ShapeData = header.ReadObject(reader) as hknpStaticCompoundShapeData;
 
-                reader.Position = arrayOffset;
-                for (int i = 0; i < numInstances; i++)
+                if (arrayOffset != -1)
                 {
-                    hknpInstance inst = new hknpInstance();
-                    inst.Serialize(reader, header);
+                    reader.Position = arrayOffset;
+                    for (int i = 0; i < numInstances; i++)
+                    {
+                        hknpInstance inst = new hknpInstance();
+                        inst.Serialize(reader, header);
 
-                    Instances.Add(inst);
+                        Instances.Add(inst);
+                    }
                 }
             }
         }
@@ -389,10 +425,13 @@ namespace LevelEditorPlugin.Resources
                     reader.ReadFloat()
                     );
 
-                reader.Position = ArrayOffset;
-                for (int i = 0; i < numItems; i++)
+                if (ArrayOffset != -1)
                 {
-                    Unknowns.Add(reader.ReadBytes(6));
+                    reader.Position = ArrayOffset;
+                    for (int i = 0; i < numItems; i++)
+                    {
+                        Unknowns.Add(reader.ReadBytes(6));
+                    }
                 }
             }
         }
@@ -408,10 +447,13 @@ namespace LevelEditorPlugin.Resources
                 long arrayOffset = header.ReadArray(reader);
                 int numItems = reader.ReadInt();
 
-                reader.Position = arrayOffset;
-                for (int i = 0; i < numItems; i++)
+                if (arrayOffset != -1)
                 {
-                    Properties.Add(header.ReadObject(reader));
+                    reader.Position = arrayOffset;
+                    for (int i = 0; i < numItems; i++)
+                    {
+                        Properties.Add(header.ReadObject(reader));
+                    }
                 }
             }
         }
@@ -453,10 +495,13 @@ namespace LevelEditorPlugin.Resources
                 long arrayOffset = header.ReadArray(reader);
                 int numItems = reader.ReadInt();
 
-                reader.Position = arrayOffset;
-                for (int i = 0; i < numItems; i++)
+                if (arrayOffset != -1)
                 {
-                    Objects.Add(header.ReadObject(reader));
+                    reader.Position = arrayOffset;
+                    for (int i = 0; i < numItems; i++)
+                    {
+                        Objects.Add(header.ReadObject(reader));
+                    }
                 }
             }
         }
@@ -468,7 +513,7 @@ namespace LevelEditorPlugin.Resources
 
     public static partial class ReaderUtils
     {
-        
+
     }
 
     public class HkxHeader
@@ -567,7 +612,7 @@ namespace LevelEditorPlugin.Resources
         }
     }
 
-    class HkxInstance
+    public class HkxInstance
     {
         public class HkxClassDescriptor
         {
@@ -608,8 +653,6 @@ namespace LevelEditorPlugin.Resources
             int ClassSectionOffset = 0;
             int ClassSectionSize = 0;
             int TypesSectionOffset = 0;
-            int exportsOffset = 0;
-            int importsOffset = 0;
             int CurrentSection = 0;
 
             while (CurrentSection < Header.NumSections)
@@ -635,8 +678,10 @@ namespace LevelEditorPlugin.Resources
                     LocalFixupSize = reader.ReadInt();
                     GlobalFixupSize = reader.ReadInt();
                     virtualFixupsOffset = reader.ReadInt();
-                    exportsOffset = reader.ReadInt();
-                    importsOffset = reader.ReadInt();
+#if SWBF2
+                    int exportsOffset = reader.ReadInt();
+                    int importsOffset = reader.ReadInt();
+#endif
                     endOffset = reader.ReadInt();
                     CurrentSection++;
                 }
@@ -704,6 +749,12 @@ namespace LevelEditorPlugin.Resources
         public class HavokPhysicsDataModifiedResource : BaseModifiedResource
         {
             private Dictionary<int, Matrix> modifiedTransforms = new Dictionary<int, Matrix>();
+
+            // Required by ModifiedResource.Read when reopening a saved Frosty project.
+            public HavokPhysicsDataModifiedResource()
+                : base()
+            {
+            }
 
             public HavokPhysicsDataModifiedResource(ResAssetEntry inEntry)
                 : base(inEntry)
@@ -778,6 +829,18 @@ namespace LevelEditorPlugin.Resources
 
                     modifiedTransforms.Add(key, value);
                 }
+
+                // Existing project modifications are the baseline after reopening.
+                // Count them so undoing a later edit does not clear the loaded data.
+                SetModificationCount(modifiedTransforms.Count);
+            }
+
+            public int TransformCount => modifiedTransforms.Count;
+
+            public void CopyTransformsTo(Dictionary<int, Matrix> destination)
+            {
+                foreach (KeyValuePair<int, Matrix> pair in modifiedTransforms)
+                    destination[pair.Key] = pair.Value;
             }
         }
 
@@ -792,24 +855,38 @@ namespace LevelEditorPlugin.Resources
         private byte materialCountUsed;
         private byte highestMaterialIndex;
 
+        private long fixupSizesPos;
+        private long fixupTable64Pos;
+        private int originalFixupSize64;
+
+        // from resMeta
+        private ushort packFilesOffset;
+        private uint firstPackFileSize;
+        private uint secondPackFileSize;
+        private uint fixupTablesSize;
+
+        private Dictionary<int, Matrix> modifiedTransforms = new Dictionary<int, Matrix>();
+
         private HkxInstance inst32;
         private HkxInstance inst64;
 
         private byte[] resData;
         private ResAssetEntry resEntry;
 
-        private HavokPhysicsDataModifiedResource modifiedData;
+        public int ModifiedTransformCount => modifiedTransforms.Count;
 
         public override void Read(NativeReader reader, AssetManager am, ResAssetEntry entry, ModifiedResource inModifiedData)
         {
+            HavokPhysicsDataModifiedResource legacyModifiedData = inModifiedData as HavokPhysicsDataModifiedResource;
             base.Read(reader, am, entry, inModifiedData);
-
-            modifiedData = (inModifiedData != null)
-                ? inModifiedData as HavokPhysicsDataModifiedResource
-                : new HavokPhysicsDataModifiedResource(entry);
 
             resData = reader.ReadToEnd();
             resEntry = entry;
+
+            packFilesOffset = BitConverter.ToUInt16(resMeta, 0x00);
+            firstPackFileSize = BitConverter.ToUInt32(resMeta, 0x04);
+            secondPackFileSize = BitConverter.ToUInt32(resMeta, 0x08);
+            fixupTablesSize = BitConverter.ToUInt32(resMeta, 0x0C);
 
             reader.Position = 0;
 
@@ -826,7 +903,7 @@ namespace LevelEditorPlugin.Resources
                 reader.ReadLong();
 
                 int unknownCount = 0;
-                if (ProfilesLibrary.DataVersion != 20141118 && ProfilesLibrary.DataVersion != 20141117)
+                if (ProfilesLibrary.DataVersion != 20141118 && ProfilesLibrary.DataVersion != 20141117 && ProfilesLibrary.DataVersion != 20140225)
                 {
                     unknownCount = reader.ReadInt();
                     reader.ReadLong();
@@ -861,14 +938,13 @@ namespace LevelEditorPlugin.Resources
             inst32 = new HkxInstance();
             inst32.Serialize(reader, 32);
 
-            if (ProfilesLibrary.DataVersion != 20140225)
-            {
-                inst64 = new HkxInstance();
-                inst64.Serialize(reader, 64);
-            }
+            inst64 = new HkxInstance();
+            inst64.Serialize(reader, 64);
 
+            fixupSizesPos = reader.Position;
             int fixupSize32 = reader.ReadInt();
             int fixupSize64 = reader.ReadInt();
+            originalFixupSize64 = fixupSize64;
 
             long pos = reader.Position;
             long fileOffset = inst32.Header.StartOffset + inst32.AbsoluteDataStart;
@@ -892,6 +968,7 @@ namespace LevelEditorPlugin.Resources
 
             reader.Position = (pos + fixupSize32);
             pos = reader.Position;
+            fixupTable64Pos = pos;
 
             fileOffset = inst64.Header.StartOffset + inst64.AbsoluteDataStart;
 
@@ -915,12 +992,20 @@ namespace LevelEditorPlugin.Resources
 
             //inst32.ReadObjects(reader);
             inst64.ReadObjects(reader);
+
+            if (legacyModifiedData != null)
+            {
+                legacyModifiedData.Entry = entry;
+                legacyModifiedData.CopyTransformsTo(modifiedTransforms);
+
+                if (legacyModifiedData.TransformCount > 0)
+                    App.AssetManager.ModifyRes(entry.ResRid, this);
+            }
         }
 
         public void UpdateData(int index, Matrix newTransform)
         {
-            modifiedData.SetTransform(index, newTransform);
-            modifiedData.UpdateData(this);
+            SetTransform(index, newTransform);
         }
 
         public void UndoData(int index, Matrix prevTransform)
@@ -928,8 +1013,24 @@ namespace LevelEditorPlugin.Resources
             // @todo: Figure out when to clear unmodified transforms, as this will continue to store transforms of meshes that
             //        were moved and then reverted
 
-            modifiedData.SetTransform(index, prevTransform);
-            modifiedData.UndoData(this);
+            SetTransform(index, prevTransform);
+        }
+
+        public bool GetTransform(int index, out Matrix outTransform)
+        {
+            outTransform = Matrix.Identity;
+            if (!modifiedTransforms.ContainsKey(index))
+                return false;
+
+            outTransform = modifiedTransforms[index];
+            return true;
+        }
+
+        public void SetTransform(int index, Matrix transform)
+        {
+            if (!modifiedTransforms.ContainsKey(index))
+                modifiedTransforms.Add(index, Matrix.Identity);
+            modifiedTransforms[index] = transform;
         }
 
         public override byte[] SaveBytes()
@@ -991,15 +1092,53 @@ namespace LevelEditorPlugin.Resources
                 //    }
                 //}
 
-                // write 64bit
+                if (ProfilesLibrary.DataVersion == (int)ProfileVersion.PlantsVsZombiesGardenWarfare)
                 {
+                    var shape = inst64.Objects.OfType<Hkx.hkpStaticCompoundShape>().FirstOrDefault();
+                    if (shape != null)
+                    {
+                        for (int i = 0; i < shape.Instances.Count; i++)
+                        {
+                            if (!GetTransform(i, out var transform))
+                                continue;
+
+                            Vector3 scale;
+                            Vector3 translation;
+                            Quaternion rotation;
+
+                            transform.Decompose(out scale, out rotation, out translation);
+
+                            writer.Position = shape.Instances[i].DataOffset;
+
+                            writer.Write(translation.X);
+                            writer.Write(translation.Y);
+                            writer.Write(translation.Z);
+                            writer.BaseStream.Position += 4;
+
+                            writer.Write(rotation.X);
+                            writer.Write(rotation.Y);
+                            writer.Write(rotation.Z);
+                            writer.Write(rotation.W);
+
+                            writer.Write(scale.X);
+                            writer.Write(scale.Y);
+                            writer.Write(scale.Z);
+                        }
+                    }
+                }
+                else
+                {
+                    // write 64bit
                     foreach (hkBaseClass obj in (inst64.Objects[0] as Hkx.HavokPhysicsContainer).Objects)
                     {
                         // reset the static compound shape data tree, this is a hack and is sure to come with some
                         // performance implications, but it works for now.
 
                         hknpStaticCompoundShape staticCompoundShape = obj as Hkx.hknpStaticCompoundShape;
-                        if (staticCompoundShape.ShapeData != null)
+                        if (staticCompoundShape == null)
+                            continue;
+
+                        if (staticCompoundShape.ShapeData != null && staticCompoundShape.ShapeData.ArrayOffset != -1)
                         {
                             writer.Position = staticCompoundShape.ShapeData.ArrayOffset;
                             for (int i = 0; i < staticCompoundShape.ShapeData.Unknowns.Count; i++)
@@ -1013,7 +1152,7 @@ namespace LevelEditorPlugin.Resources
                         foreach (hknpStaticCompoundShape.hknpInstance instance in (obj as Hkx.hknpStaticCompoundShape).Instances)
                         {
                             Matrix transform;
-                            if (modifiedData.GetTransform(index, out transform))
+                            if (GetTransform(index, out transform))
                             {
                                 hknpShape shape = instance.shape as Hkx.hknpShape;
                                 if (shape != null && (shape.unknown & 0x10) != 0)
@@ -1064,113 +1203,78 @@ namespace LevelEditorPlugin.Resources
             byte[] outBuffer = ms.ToArray();
             ms.Dispose();
 
+            resEntry.ResMeta = resMeta;
+
             return outBuffer;
         }
 
         public Matrix GetTransform(int index)
         {
             Matrix outTransform;
-            if (modifiedData.GetTransform(index, out outTransform))
+            if (GetTransform(index, out outTransform))
                 return outTransform;
 
             Matrix preScale = Matrix.Identity;
-            hknpStaticCompoundShape.hknpInstance instance = RootShape.Instances[(int)index];
-            hknpShape shape = instance.shape as Hkx.hknpShape;
-
-            if (shape != null && (shape.unknown & 0x10) != 0)
+            if (ProfilesLibrary.DataVersion == (int)ProfileVersion.PlantsVsZombiesGardenWarfare)
             {
-                preScale = Matrix.Scaling(-1, 1, 1);
-            }
+                hkpStaticCompoundShape shape = null;
 
-            return
-                preScale *
-                Matrix.Scaling(instance.Scale) *
-                instance.Transform;
+                foreach (var obj in inst64.Objects)
+                {
+                    if (obj is hkpStaticCompoundShape match)
+                    {
+                        shape = match;
+                        break;
+                    }
+                }
+
+                if (shape == null)
+                    return Matrix.Identity;
+
+                var instance = shape.Instances[index];
+
+                var quaternion = new Quaternion(instance.Rotation.X, instance.Rotation.Y, instance.Rotation.Z, instance.Rotation.W);
+
+                Matrix transform =
+                    Matrix.Scaling(instance.Scale) *
+                    Matrix.RotationQuaternion(quaternion) *
+                    Matrix.Translation(instance.Translation);
+
+                return transform;
+            }
+            else
+            {
+                hknpStaticCompoundShape.hknpInstance instance = RootShape.Instances[(int)index];
+                hknpShape shape = instance.shape as Hkx.hknpShape;
+
+                if (shape != null && (shape.unknown & 0x10) != 0)
+                {
+                    preScale = Matrix.Scaling(-1, 1, 1);
+                }
+
+                return
+                    preScale *
+                    Matrix.Scaling(instance.Scale) *
+                    instance.Transform;
                 //instance.Rotation * 
                 //Matrix.Translation(instance.Translation);
+            }
         }
 
         public string GetPhysicsShapeType(int index)
         {
-            hknpStaticCompoundShape.hknpInstance instance = RootShape.Instances[index];
-            return instance.shape.GetType().Name;
-        }
-
-        public override ModifiedResource SaveModifiedResource()
-        {
-            return modifiedData;
-        }
-    }
-
-    public class HavokPhysicsDataActionHandler : ICustomActionHandler
-    {
-        public HandlerUsage Usage => HandlerUsage.Modify;
-
-        private class HavokPhysicsDataResource : EditorModResource
-        {
-            public static uint Hash => (uint)Frosty.Hash.Fnv1.HashString(typeof(HavokPhysicsDataActionHandler).FullName);
-            public override ModResourceType Type => ModResourceType.Res;
-
-            private uint resType;
-            private ulong resRid;
-            private byte[] resMeta;
-
-            public HavokPhysicsDataResource(ResAssetEntry entry, FrostyModWriter.Manifest manifest)
-                : base(entry)
+            if (ProfilesLibrary.DataVersion == (int)ProfileVersion.PlantsVsZombiesGardenWarfare)
             {
-                ModifiedResource md = entry.ModifiedEntry.DataObject as ModifiedResource;
-                byte[] data = md.Save();
-
-                name = entry.Name.ToLower();
-                sha1 = Utils.GenerateSha1(data);
-                resourceIndex = manifest.Add(sha1, data);
-                size = data.Length;
-                handlerHash = (int)Hash;
-
-                resType = entry.ResType;
-                resRid = entry.ResRid;
-                resMeta = (entry.ModifiedEntry.ResMeta != null) ? entry.ModifiedEntry.ResMeta : entry.ResMeta;
+                return "hkpStaticCompoundShape";
             }
-
-            public override void Write(NativeWriter writer)
+            else
             {
-                base.Write(writer);
+                string placeholderName = "hknpConvexPolytopeShape";
+                hknpStaticCompoundShape.hknpInstance instance = RootShape.Instances[index];
 
-                writer.Write(resType);
-                writer.Write(resRid);
-                writer.Write(resMeta.Length);
-                writer.Write(resMeta);
+                // for some reason instance.shape when loading Zomburbia (GW2) is null, so it just uses a placeholder name
+                return instance.shape == null ? placeholderName : instance.shape.GetType().Name;
             }
-        }
-
-        public void SaveToMod(FrostyModWriter writer, AssetEntry entry)
-        {
-            writer.AddResource(new HavokPhysicsDataResource(entry as ResAssetEntry, writer.ResourceManifest));
-        }
-
-        public IEnumerable<string> GetResourceActions(string name, byte[] data)
-        {
-            return new List<string>();
-        }
-
-        public object Load(object existing, byte[] newData)
-        {
-            HavokPhysicsData.HavokPhysicsDataModifiedResource newPhysicsData = ModifiedResource.Read(newData) as HavokPhysicsData.HavokPhysicsDataModifiedResource;
-            return newPhysicsData;
-        }
-
-        public void Modify(AssetEntry origEntry, AssetManager am, RuntimeResources runtimeResources, object data, out byte[] outData)
-        {
-            HavokPhysicsData.HavokPhysicsDataModifiedResource physicsData = data as HavokPhysicsData.HavokPhysicsDataModifiedResource;
-            HavokPhysicsData havokData = am.GetResAs<HavokPhysicsData>(am.GetResEntry((origEntry as ResAssetEntry).ResRid), physicsData);
-
-            byte[] uncompressedData = havokData.SaveBytes();
-
-            origEntry.OriginalSize = uncompressedData.Length;
-            outData = Utils.CompressFile(uncompressedData);
-
-            origEntry.Size = outData.Length;
-            origEntry.Sha1 = Utils.GenerateSha1(outData);
         }
     }
 }

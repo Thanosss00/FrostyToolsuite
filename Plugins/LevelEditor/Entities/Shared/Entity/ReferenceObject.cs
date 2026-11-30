@@ -205,9 +205,13 @@ namespace LevelEditorPlugin.Entities
         protected List<IEvent> events = new List<IEvent>();
         protected List<ILink> links = new List<ILink>();
 
-        public ReferenceObject(FrostySdk.Ebx.ReferenceObjectData inData, Entity inParent, EntityWorld inWorld)
+        public ReferenceObject(FrostySdk.Ebx.ReferenceObjectData inData, Entity inParent, EntityWorld inWorld, PointerRef? inBlueprint = null)
             : base(inData, inParent)
         {
+            if (inBlueprint != null)
+            {
+                Data.Blueprint = (PointerRef)inBlueprint;
+            }
             if (inWorld != null)
             {
                 world = inWorld;
@@ -231,7 +235,7 @@ namespace LevelEditorPlugin.Entities
 
         public ReferenceObject(FrostySdk.Ebx.ReferenceObjectData inData, Entity inParent)
             : this(inData, inParent, null)
-        {   
+        {
         }
 
         public override void CreateRenderProxy(List<RenderProxy> proxies, RenderCreateState state)
@@ -478,20 +482,23 @@ namespace LevelEditorPlugin.Entities
 
         public virtual void AddEntity(Entity inEntity)
         {
-            throw new NotImplementedException();
+            inEntity.SetParent(this);
+            entities.Add(inEntity);
         }
 
         public virtual void RemoveEntity(Entity inEntity)
         {
-            throw new NotImplementedException();
+            entities.Remove(inEntity);
         }
 
         public override void SetDefaultValues()
         {
             base.SetDefaultValues();
 
+#if !GW2 && !GW1
             Data.LightmapScaleWithSize = true;
-#if MASS_EFFECT
+#endif
+#if !SWBF2 && !GW2 && !GW1
             Data.OverrideSpawningRadius = -1;
 #endif
         }
@@ -566,7 +573,8 @@ namespace LevelEditorPlugin.Entities
             if (interfaceDescriptor != null)
             {
                 // find all property values
-                foreach (PropertyConnection propertyConnection in Blueprint.Data.PropertyConnections.Where(pc => Utils.IsFieldProperty(((string)pc.SourceField))))
+#if !GW1
+                foreach (PropertyConnection propertyConnection in Blueprint.Data.PropertyConnections.Where(pc => Editors.Utils.IsFieldProperty(((string)pc.SourceField))))
                 {
                     ReferenceObject layerEntity = entities.Where(le =>
                     {
@@ -587,6 +595,7 @@ namespace LevelEditorPlugin.Entities
                         entity.AddPropertyValue(propertyConnection.TargetField, field, propertyConnection, Blueprint);
                     }
                 }
+#endif
             }
         }
 

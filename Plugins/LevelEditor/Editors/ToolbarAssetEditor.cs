@@ -324,7 +324,9 @@ namespace LevelEditorPlugin.Editors
     //public class ToolbarAssetEditor : FrostyBaseAssetEditor
     public class ToolbarAssetEditor : FrostyAssetEditor
     {
+        private RoutedCommand undoCommand;
         private bool loaded;
+        protected UndoManager undoManager;
 
         private readonly string[] resources =
         {
@@ -342,6 +344,7 @@ namespace LevelEditorPlugin.Editors
             "Resources/Textures/Sprites/Location.dds",
             "Resources/Textures/Sprites/PointLight.dds",
             "Resources/Textures/Sprites/RectLight.dds",
+            "Resources/Textures/Sprites/Spawn.dds",
             "Resources/Textures/Sprites/SpotLight.dds",
             "Resources/Textures/DefaultLayer.dds",
             "Resources/Textures/DefaultLightProbe.dds",
@@ -351,8 +354,9 @@ namespace LevelEditorPlugin.Editors
         };
         public ToolbarAssetEditor(ILogger inLogger) : base(inLogger)
         {
+            undoManager = UndoManager.Create();
         }
-        
+
         public override EbxAsset GetDependentObject(Guid guid)
         {
             return LoadedAssetManager.Instance.GetEbxAsset(guid);
@@ -363,16 +367,31 @@ namespace LevelEditorPlugin.Editors
             base.OnApplyTemplate();
 
             Loaded += ToolbarAssetEditor_Loaded;
+
+            undoCommand = new RoutedCommand();
+            undoCommand.InputGestures.Add(new KeyGesture(Key.Z, ModifierKeys.Control));
+            CommandBindings.Add(new CommandBinding(undoCommand, ToolbarAssetEditor_Undo));
         }
 
         private void ToolbarAssetEditor_Loaded(object sender, RoutedEventArgs e)
         {
+            UndoManager.SetCurrent(undoManager);
             if (!loaded)
             {
                 CopyResources();
                 Initialize();
                 loaded = true;
             }
+        }
+
+        private void ToolbarAssetEditor_Undo(object sender, RoutedEventArgs e)
+        {
+            UndoManager.Instance.Undo();
+        }
+
+        public override void Closed()
+        {
+            UndoManager.ClearCurrent();
         }
 
         private void CopyResources()

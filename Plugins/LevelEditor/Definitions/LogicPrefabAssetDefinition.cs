@@ -14,10 +14,14 @@ namespace LevelEditorPlugin.Definitions
 
         public override FrostyAssetEditor GetEditor(ILogger logger)
         {
+#if GW1
+            return null;
+#else
             if (!Config.Get<bool>("LogicPrefabBlueprintEditorEnabled", true))
                 return null;
 
             return new LogicPrefabEditor(logger);
+#endif
         }
     }
 }

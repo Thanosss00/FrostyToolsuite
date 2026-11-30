@@ -402,25 +402,25 @@ namespace LevelEditorPlugin.Editors
     public class RemoveNodeConnectionsUndoUnit : IUndoUnit
     {
         public string Text => "Delete Node Connections";
-        
+
         private Dictionary<PropertyConnection, int> propertyConnectionsToRemove = new Dictionary<PropertyConnection, int>();
         private Dictionary<EventConnection, int> eventConnectionsToRemove = new Dictionary<EventConnection, int>();
         private Dictionary<LinkConnection, int> linkConnectionsToRemove = new Dictionary<LinkConnection, int>();
-        
+
         private Entity entity;
         private Blueprint blueprint;
         private SchematicsData data;
-        
+
         public RemoveNodeConnectionsUndoUnit(Entity inEntity, Blueprint inBlueprint, SchematicsData inData)
         {
             entity = inEntity;
             blueprint = inBlueprint;
             data = inData;
-            
+
             //
             // Find all connections that entity is connected to
             //
-            
+
             // property
             for (int i = 0; i < blueprint.PropertyConnections.Count; i++)
             {
@@ -461,14 +461,14 @@ namespace LevelEditorPlugin.Editors
                 }
             }
         }
-        
+
         public void Do()
         {
             //
             // Remove connections from blueprint and SchematicsData
             // Store the index the connection was removed from so we can properly re-insert it on undo
             //
-            
+
             // property
             foreach (KeyValuePair<PropertyConnection, int> connection in propertyConnectionsToRemove)
             {
@@ -494,7 +494,7 @@ namespace LevelEditorPlugin.Editors
             //
             // Re-insert connections to blueprint and SchematicsData
             //
-            
+
             // property
             foreach (KeyValuePair<PropertyConnection, int> connection in propertyConnectionsToRemove)
             {
@@ -515,7 +515,7 @@ namespace LevelEditorPlugin.Editors
             }
         }
     }
-    
+
     public class PropertyGridModifiedEventArgs : EventArgs
     {
         public ItemModifiedEventArgs Args { get; private set; }
@@ -527,7 +527,7 @@ namespace LevelEditorPlugin.Editors
             IsUndoAction = isUndoAction;
         }
     }
-    
+
     public class SchematicsViewModel : IDockableItem, INotifyPropertyChanged, IDragDropTargetProvider
     {
         public string Header => "Schematics";
@@ -636,6 +636,7 @@ namespace LevelEditorPlugin.Editors
 
         public void SetLayer(SceneLayer inLayer)
         {
+#if !GW1
             if (inLayer != m_layer)
             {
                 m_layer = inLayer;
@@ -697,6 +698,7 @@ namespace LevelEditorPlugin.Editors
                     NotifyPropertyChanged("SchematicsData");
                 }
             }
+#endif
         }
 
         public List<ToolbarItem> RegisterToolbarItems()
@@ -837,6 +839,7 @@ namespace LevelEditorPlugin.Editors
                 DataExplorerDropData dropData = (DataExplorerDropData)draggedData.GetData(typeof(DataExplorerDropData));
                 EbxAsset asset = App.AssetManager.GetEbx(dropData.Entry);
 
+#if !GW1
                 LogicReferenceObjectData entityData = (FrostySdk.Ebx.LogicReferenceObjectData)CreateEntityData(typeof(FrostySdk.Ebx.LogicPrefabReferenceObjectData));
                 entityData.Blueprint = new FrostySdk.Ebx.PointerRef(new FrostySdk.IO.EbxImportReference() { FileGuid = dropData.Entry.Guid, ClassGuid = asset.RootInstanceGuid });
 
@@ -878,6 +881,7 @@ namespace LevelEditorPlugin.Editors
 
                         }));
                 }
+#endif
             }
         }
 
@@ -893,6 +897,7 @@ namespace LevelEditorPlugin.Editors
             {
                 if (obj == null)
                 {
+#if !GW1
                     if (m_layer.Entity is Entities.LogicPrefabReferenceObject)
                     {
                         LogicPrefabReferenceObject logicPrefabEntity = m_layer.Entity as Entities.LogicPrefabReferenceObject;
@@ -903,6 +908,7 @@ namespace LevelEditorPlugin.Editors
                         ReferenceObject refObjEntity = m_layer.Entity as Entities.ReferenceObject;
                         SelectedObjectChanged?.Invoke(this, new SelectedObjectChangedEventArgs(refObjEntity.Blueprint.Data, null));
                     }
+#endif
                 }
                 else
                 {
@@ -921,12 +927,12 @@ namespace LevelEditorPlugin.Editors
 
             object source = (e.SourceEntity != null) ? (e.SourceEntity as Entities.Entity).GetRawData() : refObjEntity.InterfaceDescriptor.Data;
             object target = (e.TargetEntity != null) ? (e.TargetEntity as Entities.Entity).GetRawData() : refObjEntity.InterfaceDescriptor.Data;
-            
+
             byte origSourceFlagsRealm = 0;
             byte origTargetFlagsRealm = 0;
             uint origSourceFlags = 0;
             uint origTargetFlags = 0;
-            
+
             // copy original flags if node (not interface)
             if (source is DataBusPeer)
             {
@@ -938,13 +944,13 @@ namespace LevelEditorPlugin.Editors
                 DataBusPeer entity = target as DataBusPeer;
                 origTargetFlags = entity.Flags;
             }
-            
+
             // we need to create a container to separate the undo into two steps: creating the connection and editing the entity flag
             UndoContainer container = new UndoContainer("Create Connection");
 
             // create and add connection based on type
             dynamic schematicDataConnections = null;
-            dynamic blueprintConnections = null; 
+            dynamic blueprintConnections = null;
             dynamic newConnection = null;
             if (e.ConnectionType == 0) // Links
             {
@@ -961,7 +967,7 @@ namespace LevelEditorPlugin.Editors
                     origSourceFlagsRealm = e.SourceEntity.FlagsLinkRealm;
                 if (e.TargetEntity != null)
                     origTargetFlagsRealm = e.TargetEntity.FlagsLinkRealm;
-                
+
                 blueprintConnections = refObjEntity.Blueprint.Data.LinkConnections;
                 schematicDataConnections = m_schematicsData.LinkConnections;
                 newConnection = connection;
@@ -981,7 +987,7 @@ namespace LevelEditorPlugin.Editors
                     origSourceFlagsRealm = e.SourceEntity.FlagsEventRealm;
                 if (e.TargetEntity != null)
                     origTargetFlagsRealm = e.TargetEntity.FlagsEventRealm;
-                
+
                 // update target type
                 if (e.SourceEntity == null)
                 {
@@ -1039,9 +1045,10 @@ namespace LevelEditorPlugin.Editors
                     origSourceFlagsRealm = e.SourceEntity.FlagsPropertyRealm;
                 if (e.TargetEntity != null)
                     origTargetFlagsRealm = e.TargetEntity.FlagsPropertyRealm;
-                
+
                 // update flags
                 // @todo: prefabs and schematic channels
+#if !GW1
                 if (e.SourceEntity == null)
                 {
                     connection.Flags = 18;
@@ -1092,18 +1099,19 @@ namespace LevelEditorPlugin.Editors
                         }
                     }
                 }
+#endif
 
                 blueprintConnections = refObjEntity.Blueprint.Data.PropertyConnections;
                 schematicDataConnections = m_schematicsData.PropertyConnections;
                 newConnection = connection;
             }
 
-            container.Add(new GenericUndoUnit("", 
+            container.Add(new GenericUndoUnit("",
                 (o) =>
-                    {
-                        blueprintConnections.Add(newConnection);
-                        schematicDataConnections.Add(newConnection);
-                    },
+                {
+                    blueprintConnections.Add(newConnection);
+                    schematicDataConnections.Add(newConnection);
+                },
                     (o) =>
                     {
                         blueprintConnections.Remove(newConnection);
@@ -1130,7 +1138,7 @@ namespace LevelEditorPlugin.Editors
                         {
                             if (e.SourceEntity != null)
                                 e.SourceEntity.FlagsLinkRealm = (byte)(e.SourceEntity.FlagsLinkRealm | 0x30);
-                            
+
                             e.TargetEntity.FlagsLinkRealm = (byte)(e.TargetEntity.Realm + 1);
                             // @todo: prefabs/schematic channels
                         }
@@ -1180,14 +1188,14 @@ namespace LevelEditorPlugin.Editors
         {
             WireRemovedEventArgs e = obj as WireRemovedEventArgs;
             ReferenceObject refObjEntity = m_layer.Entity as Entities.ReferenceObject;
-            
+
             // @todo: update flags
-            
+
             // we need to create a container to separate the undo into two steps: deleting the connection and updating the entity flags
             dynamic schematicDataConnections = null;
-            dynamic blueprintConnections = null; 
+            dynamic blueprintConnections = null;
             dynamic connection = null;
-            
+
             if (e.Connection is FrostySdk.Ebx.EventConnection)
             {
                 connection = (FrostySdk.Ebx.EventConnection)e.Connection;
@@ -1206,13 +1214,13 @@ namespace LevelEditorPlugin.Editors
                 blueprintConnections = refObjEntity.Blueprint.Data.LinkConnections;
                 schematicDataConnections = m_schematicsData.LinkConnections;
             }
-            
-            e.Container.Add(new GenericUndoUnit("", 
+
+            e.Container.Add(new GenericUndoUnit("",
                 (o) =>
                 {
                     blueprintConnections.Remove(connection);
                     schematicDataConnections.Remove(connection);
-                    
+
                     // @todo: only update asset if we're removing a base asset connection
                     LoadedAssetManager.Instance.UpdateAsset(refObjEntity.Blueprint);
                 },
@@ -1220,21 +1228,21 @@ namespace LevelEditorPlugin.Editors
                 {
                     blueprintConnections.Add(connection);
                     schematicDataConnections.Add(connection);
-                    
+
                     LoadedAssetManager.Instance.UndoUpdate(refObjEntity.Blueprint);
                 }));
         }
-        
+
         private void NodeRemoved(object obj)
         {
             NodeRemovedEventArgs e = obj as NodeRemovedEventArgs;
             if (e.Entity is Entity entity)
             {
                 ReferenceObject refObjEntity = m_layer.Entity as Entities.ReferenceObject;
-                
+
                 // @todo: support deleting wirepoints and updating entity flags
                 e.Container.Add(new RemoveNodeConnectionsUndoUnit(entity, refObjEntity.Blueprint.Data, m_schematicsData));
-                
+
                 e.Container.Add(new GenericUndoUnit("Delete Schematics Node Entity",
                     (o) =>
                     {
@@ -1263,7 +1271,7 @@ namespace LevelEditorPlugin.Editors
                     }));
             }
         }
-        
+
         private void NodeModified(object obj)
         {
             NodeModifiedEventArgs e = obj as NodeModifiedEventArgs;
