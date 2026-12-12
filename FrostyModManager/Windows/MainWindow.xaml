@@ -1,4 +1,4 @@
-﻿<ctrl:FrostyWindow x:Class="FrostyModManager.MainWindow"
+<ctrl:FrostyWindow x:Class="FrostyModManager.MainWindow"
                    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -745,14 +745,55 @@
                                         </DockPanel>
                                     </Border>
 
-                                    <ctrl:FrostyWatermarkTextBox Grid.Row="1"
-                                                                 x:Name="availableModsFilterTextBox"
-                                                                 WatermarkText="Filter"
-                                                                 BorderThickness="1"
-                                                                 Margin="1,1,1,0"
-                                                                 VerticalContentAlignment="Center"
-                                                                 KeyUp="availableModsFilter_KeyUp"
-                                                                 LostFocus="availableModsFilter_LostFocus" />
+                                    <Grid Grid.Row="1" Margin="1,1,1,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <ctrl:FrostyWatermarkTextBox Grid.Column="0"
+                                                                     x:Name="availableModsFilterTextBox"
+                                                                     WatermarkText="Filter"
+                                                                     BorderThickness="1"
+                                                                     VerticalContentAlignment="Center"
+                                                                     KeyUp="availableModsFilter_KeyUp"
+                                                                     LostFocus="availableModsFilter_LostFocus" />
+
+                                        <Button x:Name="categoryFilterButton"
+                                                Grid.Column="1"
+                                                Width="26"
+                                                Height="22"
+                                                Margin="2,0,0,0"
+                                                ToolTip="Filter by category"
+                                                Click="categoryFilterButton_Click">
+                                            
+                                            <Polygon Points="0,0 16,0 9.5,8 9.5,15 6.5,13 6.5,8"
+                                                     Fill="White"
+                                                     Width="16"
+                                                     Height="15"
+                                                     Stretch="Uniform"/>
+                                        </Button>
+
+                                        <Popup x:Name="categoryFilterPopup"
+                                               PlacementTarget="{Binding ElementName=categoryFilterButton}"
+                                               Placement="Bottom"
+                                               StaysOpen="False"
+                                               AllowsTransparency="True">
+                                            
+                                            <Border Background="{StaticResource ListBackground}"
+                                                    BorderBrush="{StaticResource ControlBackground}"
+                                                    BorderThickness="1">
+                                                
+                                                <ListBox x:Name="categoryFilterList"
+                                                         MinWidth="180"
+                                                         MaxHeight="320"
+                                                         Background="{StaticResource ListBackground}"
+                                                         Foreground="{StaticResource FontColor}"
+                                                         BorderThickness="0"
+                                                         SelectionChanged="categoryFilterList_SelectionChanged"/>
+                                            </Border>
+                                        </Popup>
+                                    </Grid>
 
                                     <ListView x:Name="availableModsList"
                                               Grid.Row="2"

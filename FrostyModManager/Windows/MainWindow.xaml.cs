@@ -280,6 +280,7 @@ namespace FrostyModManager
     public partial class MainWindow : FrostyWindow
     {
         private List<IFrostyMod> availableMods = new List<IFrostyMod>();
+        private string selectedModCategory;
         private List<FrostyPack> packs = new List<FrostyPack>();
         private FrostyPack selectedPack;
         private FileSystem fs;
@@ -1846,15 +1847,72 @@ namespace FrostyModManager
                 availableModsFilter_LostFocus(this, new RoutedEventArgs());
         }
 
+        private void categoryFilterButton_Click(object sender, RoutedEventArgs e)
+        {
+            List<string> categories = availableMods
+                .Select(mod => string.IsNullOrWhiteSpace(mod.ModDetails.Category) ? "(Uncategorized)" : mod.ModDetails.Category)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(category => category, StringComparer.CurrentCultureIgnoreCase)
+                .ToList();
+
+            categories.Insert(0, "(Any Category)");
+
+            categoryFilterList.ItemsSource = categories;
+            categoryFilterList.SelectedIndex = -1;
+            categoryFilterPopup.IsOpen = true;
+        }
+
+        private void categoryFilterList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (!(categoryFilterList.SelectedItem is string category))
+                return;
+
+            selectedModCategory = category == "(Any Category)" ? null : category;
+            categoryFilterButton.ToolTip = selectedModCategory == null
+                ? "Filter by category"
+                : "Filter: " + selectedModCategory;
+
+            ApplyAvailableModsFilter();
+            categoryFilterPopup.IsOpen = false;
+        }
+
         private void availableModsFilter_LostFocus(object sender, RoutedEventArgs e)
         {
-            if (availableModsFilterTextBox.Text == "")
+            ApplyAvailableModsFilter();
+        }
+
+        private void ApplyAvailableModsFilter()
+        {
+            string searchText = availableModsFilterTextBox.Text;
+
+            if (string.IsNullOrEmpty(searchText) && selectedModCategory == null)
             {
                 availableModsList.Items.Filter = null;
                 return;
             }
 
-            availableModsList.Items.Filter = new Predicate<object>((object a) => ((IFrostyMod)a).ModDetails.Title.ToLower().Contains(availableModsFilterTextBox.Text.ToLower()));
+            availableModsList.Items.Filter = new Predicate<object>((object item) =>
+            {
+                IFrostyMod mod = item as IFrostyMod;
+
+                if (mod == null)
+                    return false;
+
+                if (!string.IsNullOrEmpty(searchText) && (mod.ModDetails.Title == null || mod.ModDetails.Title.IndexOf(searchText, StringComparison.OrdinalIgnoreCase) == -1))
+                    return false;
+
+                if (selectedModCategory != null)
+                {
+                    string category = string.IsNullOrWhiteSpace(mod.ModDetails.Category)
+                        ? "(Uncategorized)"
+                        : mod.ModDetails.Category;
+
+                    if (!category.Equals(selectedModCategory, StringComparison.OrdinalIgnoreCase))
+                        return false;
+                }
+
+                return true;
+            });
         }
 
         private void PART_ShowOnlyReplacementsCheckBox_Checked(object sender, RoutedEventArgs e)
