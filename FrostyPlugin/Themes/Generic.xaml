@@ -187,6 +187,16 @@
                                     <CheckBox x:Name="PART_ShowOnlyDirtyCheckBox" VerticalAlignment="Center" Margin="6,0,0,0" IsChecked="{Binding Path=ShowOnlyDirty, RelativeSource={RelativeSource Mode=FindAncestor, AncestorType={x:Type local:FrostyDataExplorer}}}">
                                         <TextBlock Text="Show only dirty" Margin="4,-1,0,0" VerticalAlignment="Center" Foreground="{StaticResource FontColor}"/>
                                     </CheckBox>
+                                    <!-- Filter By Type -->
+                                    <Button x:Name="FilterByTypeButton" Width="26" Height="20" Margin="10,0,0,0" VerticalAlignment="Center" ToolTip="Filter By Type">
+                                        <Polygon Points="0,0 16,0 9.5,8 9.5,15 6.5,13 6.5,8" Fill="White" Width="16" Height="15" Stretch="Uniform"/>
+                                    </Button>
+
+                                    <Popup x:Name="PART_FilterByTypePopup" PlacementTarget="{Binding ElementName=FilterByTypeButton}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
+                                        <Border Background="{StaticResource ListBackground}" BorderBrush="{StaticResource ControlBackground}" BorderThickness="1">
+                                            <ListBox x:Name="PART_FilterByTypeList" MinWidth="180" MaxHeight="420" Background="{StaticResource ListBackground}" Foreground="{StaticResource FontColor}" BorderThickness="0" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+                                        </Border>
+                                    </Popup>
                                 </StackPanel>
                             </Border>
                         </DockPanel>

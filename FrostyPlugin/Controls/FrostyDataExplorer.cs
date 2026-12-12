@@ -1,17 +1,18 @@
-﻿using FrostySdk.Managers;
+﻿using Frosty.Core.Bookmarks;
+using Frosty.Core.Commands;
+using Frosty.Hash;
+using FrostySdk.Managers;
 using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
-using Frosty.Core.Bookmarks;
-using System.Linq;
-using Frosty.Hash;
-using Frosty.Core.Commands;
-using System.Windows.Data;
 
 namespace Frosty.Core.Controls
 {
@@ -105,6 +106,9 @@ namespace Frosty.Core.Controls
     [TemplatePart(Name = PART_FilterTextBox, Type = typeof(TextBox))]
     [TemplatePart(Name = PART_AssetTreeView, Type = typeof(TreeView))]
     [TemplatePart(Name = PART_AssetListView, Type = typeof(ListView))]
+    [TemplatePart(Name = PART_FilterByTypeButton, Type = typeof(Button))]
+    [TemplatePart(Name = PART_FilterByTypePopup, Type = typeof(Popup))]
+    [TemplatePart(Name = PART_FilterByTypeList, Type = typeof(ListBox))]
     public class FrostyDataExplorer : Control
     {
         public string FilteredText { get => filterTextBox.Text; }
@@ -113,6 +117,10 @@ namespace Frosty.Core.Controls
         private const string PART_FilterTextBox = "PART_FilterTextBox";
         private const string PART_AssetTreeView = "PART_AssetTreeView";
         private const string PART_AssetListView = "PART_AssetListView";
+        private const string PART_FilterByTypeButton = "FilterByTypeButton";
+        private const string PART_FilterByTypePopup = "PART_FilterByTypePopup";
+        private const string PART_FilterByTypeList = "PART_FilterByTypeList";
+        private const string AnyType = "(Any Type)";
 
         private enum FilterCommandType
         {
@@ -308,6 +316,9 @@ namespace Frosty.Core.Controls
         private TextBox filterTextBox;
         private TreeView assetTreeView;
         private ListView assetListView;
+        private Button filterByTypeButton;
+        private Popup filterByTypePopup;
+        private ListBox filterByTypeList;
 
         private GridViewColumnHeader lastSortHeader;
         private ListSortDirection lastSortDirection;
@@ -361,10 +372,15 @@ namespace Frosty.Core.Controls
             filterTextBox = GetTemplateChild(PART_FilterTextBox) as TextBox;
             assetTreeView = GetTemplateChild(PART_AssetTreeView) as TreeView;
             assetListView = GetTemplateChild(PART_AssetListView) as ListView;
+            filterByTypeButton = GetTemplateChild(PART_FilterByTypeButton) as Button;
+            filterByTypePopup = GetTemplateChild(PART_FilterByTypePopup) as Popup;
+            filterByTypeList = GetTemplateChild(PART_FilterByTypeList) as ListBox;
 
             assetTreeView.SelectedItemChanged += assetTreeView_SelectedItemChanged;
             filterTextBox.KeyUp += FilterTextBox_KeyUp;
             filterTextBox.LostFocus += FilterTextBox_LostFocus;
+            filterByTypeButton.Click += FilterByTypeButton_Click;
+            filterByTypeList.SelectionChanged += FilterByTypeList_SelectionChanged;
             assetListView.SelectionChanged += assetListView_SelectionChanged;
             assetListView.PreviewMouseWheel += AssetList_MouseWheel;
             IsVisibleChanged += FrostyDataExplorer_IsVisibleChanged;
@@ -557,6 +573,53 @@ namespace Frosty.Core.Controls
                 BuildFilterData(filterTextBox.Text);
                 UpdateTreeView();
             }
+        }
+
+        private List<string> GetAvailableTypes()
+        {
+            HashSet<string> types = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            if (ItemsSource != null)
+            {
+                foreach (AssetEntry entry in ItemsSource)
+                {
+                    if (!string.IsNullOrWhiteSpace(entry?.Type))
+                        types.Add(entry.Type);
+                }
+            }
+
+            List<string> result = types.OrderBy(type => type, StringComparer.CurrentCultureIgnoreCase).ToList();
+            result.Insert(0, AnyType);
+            return result;
+        }
+
+        private void FilterByTypeButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (!filterByTypePopup.IsOpen)
+            {
+                filterByTypeList.ItemsSource = GetAvailableTypes();
+                filterByTypeList.SelectedIndex = -1;
+            }
+            filterByTypePopup.IsOpen = !filterByTypePopup.IsOpen;
+        }
+
+        private void FilterByTypeList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (!(filterByTypeList.SelectedItem is string type))
+                return;
+
+            bool anyType = type == AnyType;
+
+            filterTextBox.Text = anyType ? "" : "type:" + type;
+            filterTextBox.CaretIndex = filterTextBox.Text.Length;
+
+            prevFilterText = filterTextBox.Text;
+            BuildFilterData(filterTextBox.Text);
+            UpdateTreeView();
+
+            filterByTypeButton.ToolTip = anyType ? "Filter By Type" : "Filter: " + type;
+
+            filterByTypePopup.IsOpen = false;
         }
 
         private void FilterTextBox_KeyUp(object sender, KeyEventArgs e)

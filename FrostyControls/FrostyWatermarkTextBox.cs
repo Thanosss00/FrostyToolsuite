@@ -37,6 +37,7 @@ namespace Frosty.Controls
             watermarkTextBlock = GetTemplateChild(PART_Watermark) as TextBlock;
             GotFocus += FrostyWatermarkTextBox_GotFocus;
             LostFocus += FrostyWatermarkTextBox_LostFocus;
+            TextChanged += FrostyWatermarkTextBox_TextChanged;
         }
 
         private void FrostyWatermarkTextBox_LostFocus(object sender, RoutedEventArgs e)
@@ -48,6 +49,12 @@ namespace Frosty.Controls
         private void FrostyWatermarkTextBox_GotFocus(object sender, RoutedEventArgs e)
         {
             watermarkTextBlock.Visibility = Visibility.Collapsed;
+        }
+
+        private void FrostyWatermarkTextBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (watermarkTextBlock != null)
+                watermarkTextBlock.Visibility = Text == "" && !IsKeyboardFocused ? Visibility.Visible : Visibility.Collapsed;
         }
     }
 }
