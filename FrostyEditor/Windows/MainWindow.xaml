@@ -611,6 +611,18 @@
                                                     </Hyperlink>
                                                     </TextBlock>
                                                 </StackPanel>
+                                                <StackPanel x:Name="gameDiscordLink"
+                                                            Orientation="Horizontal"
+                                                            Margin="8,8,0,0">
+                                                    <TextBlock x:Name="gameDiscordLabel"
+                                                               Foreground="{StaticResource FontColor}"
+                                                               Margin="0,0,20,0" />
+                                                    <TextBlock>
+                                                        <Hyperlink x:Name="gameDiscordHyperlink"
+                                                                   Foreground="{StaticResource FontColor}"
+                                                                   RequestNavigate="hyperlink_RequestNavigate" />
+                                                    </TextBlock>
+                                                </StackPanel>
                                                 <StackPanel Orientation="Horizontal"
                                                             Margin="8,8,0,0">
                                                     <TextBlock Text="Frosty Original Source Code:"

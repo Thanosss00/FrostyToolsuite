@@ -122,6 +122,7 @@ namespace FrostyEditor
             }
 
             InitGameSpecificMenus();
+            GameDiscordLink();
 
             LoadMenuExtensions();
             LoadTabExtensions();
@@ -293,6 +294,62 @@ namespace FrostyEditor
         {
             if (ProfilesLibrary.DataVersion == (int)ProfileVersion.Fifa17 || ProfilesLibrary.DataVersion == (int)ProfileVersion.Fifa18 || ProfilesLibrary.DataVersion == (int)ProfileVersion.Madden19 || ProfilesLibrary.DataVersion == (int)ProfileVersion.Fifa19 || ProfilesLibrary.DataVersion == (int)ProfileVersion.Madden20 || ProfilesLibrary.DataVersion == (int)ProfileVersion.Fifa20 || ProfilesLibrary.DataVersion == (int)ProfileVersion.PlantsVsZombiesBattleforNeighborville)
                 InitFifaMenu();
+        }
+
+        private void GameDiscordLink()
+        {
+            string serverName;
+            string discordUrl;
+
+            if (ProfilesLibrary.IsLoaded(ProfileVersion.Battlefield4) || ProfilesLibrary.IsLoaded(ProfileVersion.Battlefield1) || ProfilesLibrary.IsLoaded(ProfileVersion.Battlefield5))
+            {
+                serverName = "Battlefield Modding Server:";
+                discordUrl = "https://discord.gg/2592354ED9";
+            }
+            else if (ProfilesLibrary.IsLoaded(ProfileVersion.StarWarsBattlefront) || ProfilesLibrary.IsLoaded(ProfileVersion.StarWarsBattlefrontII))
+            {
+                serverName = "Battlefront Modding Server:";
+                discordUrl = "https://discord.com/invite/battlefrontmodding-330822032097017856";
+            }
+            else if (ProfilesLibrary.IsLoaded(ProfileVersion.DragonAgeInquisition))
+            {
+                serverName = "Dragon Age: Inquisition Modding Server:";
+                discordUrl = "https://discord.com/invite/wzJG7Mq";
+            }
+            else if (ProfilesLibrary.IsLoaded(ProfileVersion.Madden19) || ProfilesLibrary.IsLoaded(ProfileVersion.Madden20))
+            {
+                serverName = "Madden Modding Server:";
+                discordUrl = "https://discord.com/invite/maddenmoddingcommunity";
+            }
+            else if (ProfilesLibrary.IsLoaded(ProfileVersion.MassEffectAndromeda))
+            {
+                serverName = "Mass Effect: Andromeda Modding Server:";
+                discordUrl = "https://discord.gg/masseffectmods";
+            }
+            else if (ProfilesLibrary.IsLoaded(ProfileVersion.MirrorsEdgeCatalyst))
+            {
+                serverName = "Mirror's Edge Catalyst Modding Server:";
+                discordUrl = "https://discord.com/invite/xTsrRgVKrS";
+            }
+            else if (ProfilesLibrary.IsLoaded(ProfileVersion.NeedForSpeedRivals) || ProfilesLibrary.IsLoaded(ProfileVersion.NeedForSpeed) || ProfilesLibrary.IsLoaded(ProfileVersion.NeedForSpeedPayback) || ProfilesLibrary.IsLoaded(ProfileVersion.NeedForSpeedEdge) || ProfilesLibrary.IsLoaded(ProfileVersion.NeedForSpeedHeat))
+            {
+                serverName = "Need for Speed Modding Server:";
+                discordUrl = "https://discord.gg/MuC3KKW";
+            }
+            else if (ProfilesLibrary.IsLoaded(ProfileVersion.PlantsVsZombiesGardenWarfare) || ProfilesLibrary.IsLoaded(ProfileVersion.PlantsVsZombiesGardenWarfare2) || ProfilesLibrary.IsLoaded(ProfileVersion.PlantsVsZombiesBattleforNeighborville))
+            {
+                serverName = "Plants vs. Zombies Modding Server:";
+                discordUrl = "https://discord.gg/BJAf29y2ER";
+            }
+            else
+            {
+                return;
+            }
+
+            gameDiscordLabel.Text = serverName;
+            gameDiscordHyperlink.NavigateUri = new Uri(discordUrl);
+            gameDiscordHyperlink.Inlines.Add(discordUrl);
+            gameDiscordLink.Visibility = Visibility.Visible;
         }
 
         private void InitFifaMenu()
