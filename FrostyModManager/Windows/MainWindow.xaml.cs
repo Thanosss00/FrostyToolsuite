@@ -851,6 +851,11 @@ namespace FrostyModManager
             FrostyMessageBox.Show("Mod(s) has been successfully uninstalled", "Frosty Mod Manager");
         }
 
+        private void openModsFolderButton_Click(object sender, RoutedEventArgs e)
+        {
+            System.Diagnostics.Process.Start("explorer.exe", "\"" + modsDir.FullName + "\"");
+        }
+
         private int VerifyMod(Stream stream)
         {
             using (DbReader reader = new DbReader(stream, null))

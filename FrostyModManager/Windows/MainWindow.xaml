@@ -715,6 +715,20 @@
                                                                        VerticalAlignment="Center" />
                                                         </StackPanel>
                                                     </Button>
+                                                    <!-- Open Mods Folder Button -->
+                                                    <Button x:Name="openModsFolderButton"
+                                                            Height="20"
+                                                            IsEnabled="True"
+                                                            ToolTip="Open the mods folder"
+                                                            Click="openModsFolderButton_Click">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <Image Source="/FrostyModManager;component/Images/Open.png"
+                                                                   Margin="0,0,2,0" />
+                                                            <TextBlock Text="Open Mods Folder"
+                                                                   Margin="2,0,3,2"
+                                                                   VerticalAlignment="Center" />
+                                                        </StackPanel>
+                                                    </Button>
                                                 </StackPanel>
                                             </Border>
                                             <!-- Apply List -->
