@@ -60,6 +60,8 @@ namespace FrostyEditor
 
         private List<string> m_recentProjects = Config.Get("RecentProjects", new List<string>(), ConfigScope.Game);
 
+        private List<string> m_pinnedProjects = Config.Get("PinnedProjects", new List<string>(), ConfigScope.Game);
+
         public FrostyDataExplorer DataExplorer => dataExplorer;
 
         public FrostyDataExplorer LegacyExplorer => legacyExplorer;
@@ -159,6 +161,7 @@ namespace FrostyEditor
             };
 
             RefreshRecentProjects();
+            RefreshPinnedProjects();
 
             m_currentExplorer = dataExplorer;
         }
@@ -1567,6 +1570,30 @@ namespace FrostyEditor
                     LoadProject(recentProject, false);
                 };
 
+                if (!m_pinnedProjects.Contains(recentProject))
+                {
+                    ContextMenu contextMenu = new ContextMenu();
+
+                    MenuItem pinMenuItem = new MenuItem
+                    {
+                        Header = "Pin project"
+                    };
+
+                    pinMenuItem.Click += delegate (object sender, RoutedEventArgs e)
+                    {
+                        m_pinnedProjects.Add(recentProject);
+
+                        Config.Add("PinnedProjects", m_pinnedProjects, ConfigScope.Game);
+                        Config.Save();
+
+                        RefreshPinnedProjects();
+                        RefreshRecentProjects();
+                    };
+
+                    contextMenu.Items.Add(pinMenuItem);
+                    currentMenuItem.ContextMenu = contextMenu;
+                }
+
                 recentProjectsMenuItem.Items.Add(currentMenuItem);
                 projectIndex++;
             }
@@ -1582,6 +1609,81 @@ namespace FrostyEditor
             recentProjectsMenuItem.Items.Add(new Separator());
             recentProjectsMenuItem.Items.Add(m_clearRecentsMenuItem);
             recentProjectsMenuItem.IsEnabled = true;
+        }
+
+        private void RefreshPinnedProjects()
+        {
+            pinnedProjectsMenuItem.Items.Clear();
+
+            if (m_pinnedProjects.Count == 0)
+            {
+                pinnedProjectsMenuItem.IsEnabled = false;
+                return;
+            }
+
+            MenuItem currentMenuItem;
+            int projectIndex = 1;
+
+            foreach (string pinnedProject in m_pinnedProjects)
+            {
+                string projectName = string.Format("{0}: {1}...\\{2}", new object[]
+                {
+                    projectIndex,
+                    Path.GetPathRoot(pinnedProject),
+                    Path.GetFileName(pinnedProject)
+                });
+
+                if (!File.Exists(pinnedProject))
+                    projectName += " (Missing)";
+
+                currentMenuItem = new MenuItem
+                {
+                    Header = projectName,
+                    Height = 22
+                };
+
+                currentMenuItem.Click += delegate (object sender, RoutedEventArgs e)
+                {
+                    if (!File.Exists(pinnedProject))
+                    {
+                        FrostyMessageBox.Show("The selected project does not exist.", "Frosty Editor");
+                        return;
+                    }
+
+                    if (AskIfShouldSaveProject() == MessageBoxResult.Cancel)
+                    {
+                        return;
+                    }
+
+                    LoadProject(pinnedProject, false);
+                };
+
+                ContextMenu contextMenu = new ContextMenu();
+
+                MenuItem unpinMenuItem = new MenuItem
+                {
+                    Header = "Unpin Project"
+                };
+
+                unpinMenuItem.Click += delegate (object sender, RoutedEventArgs e)
+                {
+                    m_pinnedProjects.Remove(pinnedProject);
+
+                    Config.Add("PinnedProjects", m_pinnedProjects, ConfigScope.Game);
+                    Config.Save();
+
+                    RefreshPinnedProjects();
+                    RefreshRecentProjects();
+                };
+
+                contextMenu.Items.Add(unpinMenuItem);
+                currentMenuItem.ContextMenu = contextMenu;
+
+                pinnedProjectsMenuItem.Items.Add(currentMenuItem);
+                projectIndex++;
+            }
+
+            pinnedProjectsMenuItem.IsEnabled = true;
         }
 
         private void CopyFullExceptionMenuItem_Click(object sender, RoutedEventArgs e)

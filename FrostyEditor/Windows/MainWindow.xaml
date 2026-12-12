@@ -94,6 +94,14 @@
                                        RenderOptions.BitmapScalingMode="Fant" />
                             </MenuItem.Icon>
                         </MenuItem>
+                        <MenuItem Name="pinnedProjectsMenuItem"
+                                  Header="Pinned Projects"
+                                  Height="22">
+                            <MenuItem.Icon>
+                                <Image Source="/FrostyEditor;component/Images/Recent.png"
+                                       RenderOptions.BitmapScalingMode="Fant" />
+                            </MenuItem.Icon>
+                        </MenuItem>
                         <MenuItem x:Name="saveModMenuItem"
                                   Header="Save"
                                   Height="22"
