@@ -171,6 +171,19 @@ namespace Frosty.Core.Controls
         }
         #endregion
 
+        #region -- ShowOnlyDirty --
+        public static readonly DependencyProperty ShowOnlyDirtyProperty = DependencyProperty.Register("ShowOnlyDirty", typeof(bool), typeof(FrostyDataExplorer), new FrameworkPropertyMetadata(false, OnShowOnlyDirtyChanged));
+        public bool ShowOnlyDirty {
+            get => (bool)GetValue(ShowOnlyDirtyProperty);
+            set => SetValue(ShowOnlyDirtyProperty, value);
+        }
+        private static void OnShowOnlyDirtyChanged(DependencyObject o, DependencyPropertyChangedEventArgs e)
+        {
+            FrostyDataExplorer ctrl = o as FrostyDataExplorer;
+            ctrl.UpdateTreeView();
+        }
+        #endregion
+
         #region -- MultiSelect --
         public static readonly DependencyProperty MultiSelectProperty = DependencyProperty.Register("MultiSelect", typeof(bool), typeof(FrostyDataExplorer), new FrameworkPropertyMetadata(null));
         public bool MultiSelect
@@ -440,6 +453,7 @@ namespace Frosty.Core.Controls
             }
 
             SetValue(ShowOnlyModifiedProperty, false);
+            SetValue(ShowOnlyDirtyProperty, false);
             ClearFilter();
 
             AssetPath selectedPath = assetPathMapping["/" + entry.Path];
@@ -500,8 +514,10 @@ namespace Frosty.Core.Controls
 
         public void RefreshItems()
         {
-            assetListView?.Items.Refresh();
-
+            if (ShowOnlyDirty)
+                UpdateTreeView();
+            else
+                assetListView?.Items.Refresh();
         }
 
         public void RefreshAll()
@@ -592,6 +608,9 @@ namespace Frosty.Core.Controls
                 if (ShowOnlyModified && !entry.IsModified)
                     continue;
 
+                if (ShowOnlyDirty && !entry.IsDirty)
+                    continue;
+
                 if (!FilterText(entry.Name, entry))
                     continue;
 
@@ -663,6 +682,8 @@ namespace Frosty.Core.Controls
             foreach (AssetEntry entry in ItemsSource)
             {
                 if (ShowOnlyModified && !entry.IsModified)
+                    continue;
+                if (ShowOnlyDirty && !entry.IsDirty)
                     continue;
                 if (entry.Path.Equals(fullPath, StringComparison.OrdinalIgnoreCase))
                 {
