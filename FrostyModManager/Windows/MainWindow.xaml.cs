@@ -295,6 +295,15 @@ namespace FrostyModManager
 
             tabContent.HeaderControl = tabControl;
             availableModsTabContent.HeaderControl = availableModsTabControl;
+            LoadChangeLog();
+        }
+
+        private void LoadChangeLog()
+        {
+            string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ChangeLog.txt");
+            changeLogTextBlock.Text = File.Exists(path)
+                ? File.ReadAllText(path)
+                : "Change log is unavailable";
         }
 
         private void FrostyWindow_FrostyLoaded(object sender, EventArgs e)

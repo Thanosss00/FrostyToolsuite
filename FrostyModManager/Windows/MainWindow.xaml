@@ -1624,6 +1624,28 @@
                                     </Border>
                                 </Grid>
                             </ctrl:FrostyTabItem>
+
+                            <!-- Change Log -->
+                            <ctrl:FrostyTabItem Header="Change Log">
+                                <Grid Background="{StaticResource ListBackground}">
+                                    <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                                                  VerticalScrollBarVisibility="Auto"
+                                                  Padding="4">
+                                        <StackPanel Orientation="Vertical">
+                                            <TextBlock Text="Change Log"
+                                                       Foreground="{StaticResource FontColor}"
+                                                       Margin="8"
+                                                       FontWeight="Bold" />
+
+                                            <TextBlock x:Name="changeLogTextBlock"
+                                                       Foreground="{StaticResource FontColor}"
+                                                       FontFamily="Consolas"
+                                                       TextWrapping="Wrap"
+                                                       Margin="8,0,8,8" />
+                                        </StackPanel>
+                                    </ScrollViewer>
+                                </Grid>
+                            </ctrl:FrostyTabItem>
                         </ctrl:FrostyTabControl>
 
                         <Grid Grid.Row="1"
