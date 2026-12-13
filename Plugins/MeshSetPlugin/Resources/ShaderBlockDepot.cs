@@ -192,12 +192,14 @@ namespace MeshSetPlugin.Resources
             Name = reader.ReadNullTerminatedString();
         }
 
-        public void PreProcess(MeshContainer container)
+        //public void PreProcess(MeshContainer container)
+        internal void PreProcess(MeshContainer container)
         {
             container.AddString(this, Name);
         }
 
-        public void Save(NativeWriter writer, MeshContainer container)
+        //public void Save(NativeWriter writer, MeshContainer container)
+        internal void Save(NativeWriter writer, MeshContainer container)
         {
             container.WriteRelocPtr("STR", this, writer);
             writer.Write(Count);
@@ -222,7 +224,8 @@ namespace MeshSetPlugin.Resources
             }
         }
 
-        public void PreProcess(MeshContainer container)
+        //public void PreProcess(MeshContainer container)
+        internal void PreProcess(MeshContainer container)
         {
             foreach (ShaderParameter param in Parameters)
             {
@@ -231,7 +234,8 @@ namespace MeshSetPlugin.Resources
             container.AddRelocPtr("PARAMS", Parameters);
         }
 
-        public void Save(NativeWriter writer, MeshContainer container)
+        //public void Save(NativeWriter writer, MeshContainer container)
+        internal void Save(NativeWriter writer, MeshContainer container)
         {
             container.AddOffset("PARAMS", Parameters, writer);
             foreach (ShaderParameter param in Parameters)
