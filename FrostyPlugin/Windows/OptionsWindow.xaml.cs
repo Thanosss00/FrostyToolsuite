@@ -141,6 +141,18 @@ namespace Frosty.Core.Windows
         [EbxFieldMeta(EbxFieldType.Boolean)]
         public string CommandLineArgs { get; set; } = "";
 
+        [Category("General")]
+        [DisplayName("Create fbprojects folder")]
+        [Description("If true, the editor will create a folder where you can store your projects")]
+        [EbxFieldMeta(EbxFieldType.Boolean)]
+        public bool CreateFbprojectsFolder { get; set; } = false;
+
+        [Category("General")]
+        [DisplayName("Create fbmods folder")]
+        [Description("If true, the editor will create a folder where you can store your mods")]
+        [EbxFieldMeta(EbxFieldType.Boolean)]
+        public bool CreateFbmodsFolder { get; set; } = false;
+
         public override void Load()
         {
             List<string> langs = GetLocalizedLanguages();
@@ -169,6 +181,9 @@ namespace Frosty.Core.Windows
             CommandLineArgs = Config.Get<string>("CommandLineArgs", "", ConfigScope.Game);
 
             DefaultInstallation = CheckFileAssociation();
+
+            CreateFbprojectsFolder = Config.Get<bool>("CreateFbprojectsFolder", false);
+            CreateFbmodsFolder = Config.Get<bool>("CreateFbmodsFolder", false);
 
             //Language = new CustomComboData<string, string>(langs, langs) { SelectedIndex = langs.IndexOf(Config.Get<string>("Init", "Language", "English")) };
 
@@ -206,6 +221,9 @@ namespace Frosty.Core.Windows
             Config.Add("MaxCasFileSize", MaxCasFileSize.SelectedName);
 
             Config.Add("CommandLineArgs", CommandLineArgs, ConfigScope.Game);
+
+            Config.Add("CreateFbprojectsFolder", CreateFbprojectsFolder);
+            Config.Add("CreateFbmodsFolder", CreateFbmodsFolder);
 
             if (RememberChoice)
                 Config.Add("DefaultProfile", ProfilesLibrary.ProfileName);

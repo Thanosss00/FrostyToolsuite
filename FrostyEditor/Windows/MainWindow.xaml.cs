@@ -385,6 +385,12 @@ namespace FrostyEditor
             if (!di.Exists)
                 Directory.CreateDirectory(di.FullName);
 
+            if (Config.Get<bool>("CreateFbprojectsFolder", false))
+                Directory.CreateDirectory(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "fbprojects"));
+
+            if (Config.Get<bool>("CreateFbmodsFolder", false))
+                Directory.CreateDirectory(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "fbmods"));
+
             // kick off autosave timer
             bool enabled = Config.Get<bool>("AutosaveEnabled", true);
             //bool enabled = Config.Get<bool>("Autosave", "Enabled", true);
