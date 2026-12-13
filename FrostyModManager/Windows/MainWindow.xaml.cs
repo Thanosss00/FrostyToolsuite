@@ -794,6 +794,27 @@ namespace FrostyModManager
 
         private void enabledCheckBox_Checked(object sender, RoutedEventArgs e) => selectedPack.Refresh();
 
+        private void enableAllModsButton_Click(object sender, RoutedEventArgs e)
+        {
+            SetAllModsEnabled(true);
+        }
+
+        private void disableAllModsButton_Click(object sender, RoutedEventArgs e)
+        {
+            SetAllModsEnabled(false);
+        }
+
+        private void SetAllModsEnabled(bool enabled)
+        {
+            foreach (FrostyAppliedMod mod in selectedPack.AppliedMods)
+            {
+                if (mod.IsFound)
+                    mod.IsEnabled = enabled;
+            }
+            selectedPack.Refresh();
+            appliedModsList.Items.Refresh();
+        }
+
         private void installModButton_Click(object sender, RoutedEventArgs e)
         {
             OpenFileDialog ofd = new OpenFileDialog

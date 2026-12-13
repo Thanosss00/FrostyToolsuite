@@ -1451,6 +1451,18 @@
                                                         <Image Source="/FrostyModManager;component/Images/Remove.png"
                                                                Margin="0,0,2,0" />
                                                     </Button>
+                                                    <!-- Enable All Button -->
+                                                    <Button x:Name="enableAllModsButton"
+                                                            Click="enableAllModsButton_Click"
+                                                            ToolTip="Enable all mods">
+                                                        <TextBlock Text="Enable All" Margin="4,0,4,1" />
+                                                    </Button>
+                                                    <!-- Disable All Button -->
+                                                    <Button x:Name="disableAllModsButton"
+                                                            Click="disableAllModsButton_Click"
+                                                            ToolTip="Disable all found mods">
+                                                        <TextBlock Text="Disable All" Margin="4,0,4,1" />
+                                                    </Button>
                                                 </StackPanel>
                                             </Border>
 
