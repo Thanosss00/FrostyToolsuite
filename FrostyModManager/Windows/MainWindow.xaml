@@ -672,6 +672,7 @@
                                         <RowDefinition Height="26" />
                                         <RowDefinition Height="26" />
                                         <RowDefinition Height="*" />
+                                        <RowDefinition Height="22" />
                                     </Grid.RowDefinitions>
 
                                     <!-- Add/Remove/Apply Mods -->
@@ -1024,6 +1025,18 @@
                                             <GroupStyle ContainerStyle="{StaticResource ContainerStyle}" />
                                         </ListView.GroupStyle>
                                     </ListView>
+                                    <Border Grid.Row="3"
+                                            Background="{StaticResource ControlBackground}"
+                                            BorderBrush="{StaticResource ControlBackground}"
+                                            BorderThickness="0,1,0,0">
+                                        <TextBlock x:Name="availableModsStatisticsText"
+                                                   Margin="0,0,8,0"
+                                                   HorizontalAlignment="Right"
+                                                   VerticalAlignment="Center"
+                                                   Foreground="#A0A0A0"
+                                                   Text="0 Mods"
+                                                   ToolTip="Total available mods" />
+                                    </Border>
                                 </Grid>
                             </ctrl:FrostyTabItem>
                             <!-- Installed Plugins -->
@@ -1415,6 +1428,7 @@
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="26" />
                                         <RowDefinition Height="*" />
+                                        <RowDefinition Height="22" />
                                     </Grid.RowDefinitions>
 
                                     <Border Grid.Row="0"
@@ -1546,6 +1560,18 @@
                                             </ItemsPanelTemplate>
                                         </ListBox.ItemsPanel>
                                     </ListBox>
+                                    <Border Grid.Row="2"
+                                            Background="{StaticResource ControlBackground}"
+                                            BorderBrush="{StaticResource ControlBackground}"
+                                            BorderThickness="0,1,0,0">
+                                        <TextBlock x:Name="appliedModsStatisticsText"
+                                                   Margin="0,0,8,0"
+                                                   HorizontalAlignment="Right"
+                                                   VerticalAlignment="Center"
+                                                   Foreground="#A0A0A0"
+                                                   Text="0 Total | 0 Enabled | 0 Missing"
+                                                   ToolTip="Total applied mods | Enabled mods | Missing mods" />
+                                    </Border>
                                 </Grid>
                             </ctrl:FrostyTabItem>
                             <!-- Mod Description -->

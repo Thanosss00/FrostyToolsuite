@@ -406,6 +406,7 @@ namespace FrostyModManager
             });
             availableMods = availableMods.OrderBy(o => o.Filename).ToList();
             availableModsList.ItemsSource = availableMods;
+            UpdateAvailableModsStatistics();
 
             CollectionView view = (CollectionView)CollectionViewSource.GetDefaultView(availableModsList.ItemsSource);
             PropertyGroupDescription groupDescription = new PropertyGroupDescription("ModDetails.Category", null, StringComparison.OrdinalIgnoreCase);
@@ -518,6 +519,7 @@ namespace FrostyModManager
         {
             selectedPack = packsComboBox.SelectedItem as FrostyPack;
             appliedModsList.ItemsSource = selectedPack?.AppliedMods;
+            UpdateAppliedModsStatistics();
 
             if (selectedPack == null)
                 return;
@@ -624,6 +626,7 @@ namespace FrostyModManager
                 selectedPack.RemoveMod(mod);
 
             appliedModsList.Items.Refresh();
+            UpdateAppliedModsStatistics();
 
             appliedModsList.SelectedIndex = selectedIndex;
             updateAppliedModButtons();
@@ -831,6 +834,7 @@ namespace FrostyModManager
 
             ICollectionView view = CollectionViewSource.GetDefaultView(availableModsList.ItemsSource);
             view.Refresh();
+            UpdateAvailableModsStatistics();
         }
 
         private void uninstallModButton_Click(object sender, RoutedEventArgs e)
@@ -868,6 +872,7 @@ namespace FrostyModManager
 
             selectedPack.Refresh();
             appliedModsList.Items.Refresh();
+            UpdateAppliedModsStatistics();
 
             FrostyMessageBox.Show("Mod(s) has been successfully uninstalled", "Frosty Mod Manager");
         }
@@ -1512,6 +1517,7 @@ namespace FrostyModManager
 
             PropertyGroupDescription groupDescription = new PropertyGroupDescription("ModDetails.Category");
             view.GroupDescriptions.Add(groupDescription);
+            UpdateAvailableModsStatistics();
 
             if (lastInstalledMod != null)
             {
@@ -1543,6 +1549,7 @@ namespace FrostyModManager
                     }
 
                     appliedModsList.Items.Refresh();
+                    UpdateAppliedModsStatistics();
 
                     // focus on tab item
                     appliedModsTabItem.IsSelected = true;
@@ -1607,6 +1614,7 @@ namespace FrostyModManager
             IFrostyMod selectedMod = availableModsList.SelectedItem as IFrostyMod;
             selectedPack.AddMod(selectedMod);
             appliedModsList.Items.Refresh();
+            UpdateAppliedModsStatistics();
 
             // focus on tab item
             appliedModsTabItem.IsSelected = true;
@@ -1641,6 +1649,7 @@ namespace FrostyModManager
             }
 
             appliedModsList.Items.Refresh();
+            UpdateAppliedModsStatistics();
 
             // focus on tab item
             appliedModsTabItem.IsSelected = true;
@@ -1648,6 +1657,8 @@ namespace FrostyModManager
 
         private void SelectedProfile_AppliedModsUpdated(object sender, RoutedEventArgs e)
         {
+            UpdateAppliedModsStatistics();
+
             if (tabControl.SelectedItem == conflictsTabItem)
                 UpdateConflicts();
 
@@ -2068,6 +2079,7 @@ namespace FrostyModManager
             IFrostyMod selectedMod = collectionModsList.SelectedItem as IFrostyMod;
             selectedPack.AddMod(selectedMod);
             appliedModsList.Items.Refresh();
+            UpdateAppliedModsStatistics();
 
             // focus on tab item
             appliedModsTabItem.IsSelected = true;
@@ -2179,6 +2191,19 @@ namespace FrostyModManager
                 };
                 foundMenuItem.Items.Add(menuExtItem);
             }
+        }
+        private void UpdateAppliedModsStatistics()
+        {
+            int total = selectedPack.AppliedMods.Count;
+            int enabled = selectedPack.AppliedMods.Count(mod => mod.IsFound && mod.IsEnabled);
+            int missing = selectedPack.AppliedMods.Count(mod => !mod.IsFound);
+            appliedModsStatisticsText.Text = $"{total} Total | {enabled} Enabled | {missing} Missing";
+        }
+
+        private void UpdateAvailableModsStatistics()
+        {
+            int total = availableMods.Sum(mod => mod is FrostyModCollection collection ? collection.Mods.Count : 1);
+            availableModsStatisticsText.Text = $"{total} Mods";
         }
     }
 }
