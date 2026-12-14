@@ -116,6 +116,48 @@ namespace FrostyModManager
         }
 
         /// <summary>
+        /// Method <c>deleteModDataFolder_Click</c> Delete operation for the entire ModData folder
+        /// </summary>
+        private void deleteModDataFolder_Click(object sender, RoutedEventArgs e)
+        {
+            string modDataPath = getModDataPath();
+
+            if (!Directory.Exists(modDataPath))
+            {
+                FrostyMessageBox.Show("Couldnt find the ModData folder", "Frosty Mod Manager");
+                return;
+            }
+
+            MessageBoxResult result = FrostyMessageBox.Show("Are you sure you want to delete the entire ModData folder?\n\n" + modDataPath + "\n\nThis will permanently delete all generated ModData for every pack", "Frosty Mod Manager", MessageBoxButton.YesNo);
+
+            if (result != MessageBoxResult.Yes)
+                return;
+
+            try
+            {
+                Directory.Delete(modDataPath, true);
+                modDataList.Items.Clear();
+                FrostyMessageBox.Show("The ModData folder has been deleted", "Frosty Mod Manager");
+            }
+            catch (UnauthorizedAccessException)
+            {
+                FrostyMessageBox.Show("Access denied while deleting the ModData folder\n\nTry running Frosty Mod Manager as Administrator", "Frosty Mod Manager", MessageBoxButton.OK);
+            }
+            catch (Exception ex)
+            {
+                FrostyExceptionBox.Show(ex, "Couldnt delete the ModData folder");
+            }
+        }
+
+        private void openModDataFolder_Click(object sender, RoutedEventArgs e)
+        {
+            //Process.Start(getModDataPath());
+            // cant really decide if i want to open inside the moddata folder or select it in explorer
+            string modDataPath = getModDataPath();
+            Process.Start("explorer.exe", $"/select,\"{modDataPath}\"");
+        }
+
+        /// <summary>
         /// Method <c>closeButton_Click</c> closes the window
         /// </summary>
         private void openModData_Click(object sender, RoutedEventArgs e)

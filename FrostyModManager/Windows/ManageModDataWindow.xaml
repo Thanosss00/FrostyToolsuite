@@ -66,7 +66,39 @@ ResizeMode="NoResize" WindowStartupLocation="CenterOwner">
             </ListBox>
 
             <TextBlock Grid.Column="2" Text="ModData Path:" Foreground="{StaticResource FontColor}" HorizontalAlignment="Left" VerticalAlignment="Center" Height="16" Margin="0,9,0,1"/>
-            <TextBox IsReadOnly="True" Grid.Column="3" x:Name="modDataNameTextBox" BorderThickness="1" VerticalContentAlignment="Center" Height="22"/>
+            <ListBox x:Name="modDataPathList" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled" MinHeight="22" BorderBrush="{StaticResource ControlBackground}" BorderThickness="1" Background="{StaticResource WindowBackground}" Padding="0">
+                <ListBoxItem>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="4"/>
+                            <ColumnDefinition Width="16"/>
+                        </Grid.ColumnDefinitions>
+
+                        <TextBlock Grid.Column="0" x:Name="modDataNameTextBox" VerticalAlignment="Center"/>
+                        <Button x:Name="openModDataFolder" Grid.Column="1" Click="openModDataFolder_Click" ToolTip="Open the ModData Folder">
+                            <Image Source="/FrostyModManager;component/Images/Open.png"/>
+                        </Button>
+                        <Button x:Name="deleteModDataFolderButton" Grid.Column="3" Click="deleteModDataFolder_Click" ToolTip="Delete the entire ModData folder">
+                            <Image Source="/FrostyModManager;component/Images/Remove.png"/>
+                        </Button>
+                    </Grid>
+                </ListBoxItem>
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="{x:Type ListBoxItem}" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="{x:Type ListBoxItem}">
+                                    <Border x:Name="Bd" BorderBrush="Transparent" BorderThickness="0" Background="Transparent" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                                        <ContentPresenter SnapsToDevicePixels="True" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                                    </Border>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+            </ListBox>
         </StackPanel>
 
         <Grid Grid.Row="1" Margin="4">
