@@ -5,7 +5,9 @@ using Frosty.Core.Misc;
 using FrostySdk.Attributes;
 using FrostySdk.IO;
 using MeshSetPlugin.Editors;
+using System;
 using System.Collections.Generic;
+using System.IO;
 
 namespace MeshSetPlugin
 {
@@ -60,12 +62,18 @@ namespace MeshSetPlugin
         [Editor(typeof(FrostySkeletonEditor))]
         public string ImportSkeletonAsset { get; set; }
 
+        [Category("Export/Import")]
+        [DisplayName("Create Export Folder")]
+        [Description("Determines whether to create a folder for exported meshes.")]
+        public bool CreateExportFolder { get; set; } = false;
+
         public override void Load()
         {
             ShowGrid = Config.Get<bool>("MeshSetViewerShowGrid", true);
             ShowFloor = Config.Get<bool>("MeshSetViewerShowFloor", true);
             ExportSkeletonAsset = Config.Get<string>("MeshSetExportSkeleton", "", ConfigScope.Game);
             ImportSkeletonAsset = Config.Get<string>("MeshSetImportSkeleton", "", ConfigScope.Game);
+            CreateExportFolder = Config.Get<bool>("MeshSetCreateExportFolder", false);
             //ShowGrid = Config.Get<bool>("MeshSetViewer", "ShowGrid", true);
             //ShowFloor = Config.Get<bool>("MeshSetViewer", "ShowFloor", true);
             //ExportSkeletonAsset = Config.Get<string>("MeshSetExport", "Skeleton", "");
@@ -91,7 +99,7 @@ namespace MeshSetPlugin
             Config.Add("MeshSetViewerShowFloor", ShowFloor);
             Config.Add("MeshSetExportSkeleton", ExportSkeletonAsset, ConfigScope.Game);
             Config.Add("MeshSetImportSkeleton", ImportSkeletonAsset, ConfigScope.Game);
-
+            Config.Add("MeshSetCreateExportFolder", CreateExportFolder);
             Config.Add("RenderAdapterIndex", DisplayAdapter.SelectedIndex);
             Config.Add("RenderShadowsEnabled", RenderShadowsEnabled);
             Config.Add("RenderShadowRes", RenderShadowResolution);
@@ -99,6 +107,9 @@ namespace MeshSetPlugin
             Config.Add("RenderTXAAEnabled", RenderTXAAEnabled);
 
             Config.Save();
+
+            if (CreateExportFolder)
+                Directory.CreateDirectory(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Meshes"));
 
             //Config.Add("MeshSetViewer", "ShowGrid", ShowGrid);
             //Config.Add("MeshSetViewer", "ShowFloor", ShowFloor);
