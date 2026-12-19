@@ -1,4 +1,5 @@
-﻿using Frosty.Core;
+﻿using Frosty.Controls;
+using Frosty.Core;
 using Frosty.Core.Windows;
 using Frosty.Hash;
 using FrostySdk;
@@ -10,6 +11,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Windows;
 
 namespace RootInstanceEntriesPlugin
 {
@@ -20,12 +22,18 @@ namespace RootInstanceEntriesPlugin
         private const uint cacheVersion = 1;
         private static Dictionary<Guid, Guid> ebxRootInstanceGuidList = new Dictionary<Guid, Guid>();
 
-        public static void LoadEbxRootInstanceEntries(FrostyTaskWindow task)
+        public static bool LoadEbxRootInstanceEntries(FrostyTaskWindow task)
         {
             ebxRootInstanceGuidList.Clear();
 
             if (!ReadCache(task))
             {
+                MessageBoxResult result = FrostyMessageBox.Show(string.Format("RootInstanceEntries Cache required. Would you like to generate one?"), "RootInstanceEntriesPlugin", MessageBoxButton.YesNo);
+                if (result != MessageBoxResult.Yes)
+                {
+                    return false;
+                }
+
                 uint totalCount = App.AssetManager.GetEbxCount();
                 uint index = 0;
 
@@ -48,6 +56,7 @@ namespace RootInstanceEntriesPlugin
                 WriteToCache(task);
             }
             IsLoaded = true;
+            return true;
         }
 
         public static EbxAssetEntry GetEbxEntryByRootInstanceGuid(Guid guid)
