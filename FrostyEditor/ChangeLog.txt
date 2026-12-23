@@ -1,16 +1,21 @@
 ﻿v1.0.6.4
 --------
-- Fix issue with thread unsafe hashset (#327)
-- Fixed Remember Profile bug (#329)
-- Icon for steam shortcut (#330)
-- Minor QOL Improvements to applying mods (#328)
-- Fix issue with EnumerateRes ignoring AddedBundles (#331)
-- Add startup action support to the mod manager (#332)
-- Fix issue when importing over a duplicated Atlas Texture (#334)
-- Stop auto compile plugins and fix xcopy bug (#337)
-- Fix property grid search crashes (#340)
-- Post Launch and minimize for ManageModData (#344)
-- Small changes to the Main and About window to distinguish the original source code from this fork
+- Improved stability of mod applying process (#327, #328, #342, #368, #375)
+- Improved UI (#338, #343, #345, #349, #359, #360, #366, #369, #377, #378)
+- Improved ModData management, including post-launch and minimize behavior for ManageModData (#344)
+- Improved memory usage (#376)
+- Added startup actions to the Mod Manager (#332)
+- Added a Game icon for Steam shortcut (#330)
+- Fixed the Mod Manager's profile remembering and filesystem initialization (#329, #358)
+- Fixed crashes when searching the property grid (#340)
+- Fixed resource enumeration for assets in added bundles (#331)
+- Fixed hash collisions when writing EBX assets (#371)
+- Fixed plugin auto-compilation and post-build copying (#337)
+- Relicensed the project under GPL v3 (#356, #372)
+
+Plugin Changes
+- Fixed importing over duplicated Atlas textures (#334)
+- Added support for new ShaderBlockDepot items (#370)
 
 v1.0.6.3
 --------

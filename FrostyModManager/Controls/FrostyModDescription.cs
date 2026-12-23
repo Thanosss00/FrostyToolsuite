@@ -119,8 +119,7 @@ namespace FrostyModManager.Controls
                         screenshotClicked?.Invoke(this, new ScreenshotButtonEventArgs(img.Source));
                     };
                 }
-                if (idx > 0)
-                {
+                if (idx > 0) {
                     screenshotsLayerRow.Height = new GridLength(100, GridUnitType.Pixel);
                 }
 

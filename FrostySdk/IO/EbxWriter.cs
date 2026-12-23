@@ -113,7 +113,7 @@ namespace FrostySdk.IO
         public List<object> Objects => sortedObjs;
         public HashSet<Guid> Dependencies => dependencies;
 
-        private HashSet<int> objsToProcessSet = new HashSet<int>();
+        private HashSet<object> objsToProcessSet = new HashSet<object>();
         private List<object> objsToProcess = new List<object>();
         private List<Type> typesToProcess = new List<Type>();
         private List<EbxFieldMetaAttribute> arrayTypes = new List<EbxFieldMetaAttribute>();
@@ -338,7 +338,7 @@ namespace FrostySdk.IO
             boxedValueOffset = (uint)(Position - stringsLength - stringsOffset);
             if (boxedValueWriter.Position > 0)
             {
-                Write(boxedValueWriter.ToByteArray());
+                ((MemoryStream)boxedValueWriter.BaseStream).WriteTo(BaseStream);
                 WritePadding(16);
                 boxedValueWriter.Close();
             }
@@ -383,13 +383,11 @@ namespace FrostySdk.IO
         {
             if (add)
             {
-                int hashCode = obj.GetHashCode();
-                if (objsToProcessSet.Contains(hashCode) && objs.Contains(obj))
-                {
+                if (objsToProcessSet.Contains(obj) )
                     return new List<object>();
                 }
 
-                objsToProcessSet.Add(hashCode);
+                objsToProcessSet.Add(obj);
                 objsToProcess.Add(obj);
                 objs.Add(obj);
             }
@@ -1017,6 +1015,7 @@ namespace FrostySdk.IO
         public List<object> Objects => sortedObjs;
         public HashSet<Guid> Dependencies => dependencies;
 
+        private HashSet<object> objsToProcessSet = new HashSet<object>();
         private List<object> objsToProcess = new List<object>();
         private List<Type> typesToProcess = new List<Type>();
         private List<EbxFieldMetaAttribute> arrayTypes = new List<EbxFieldMetaAttribute>();
@@ -1297,9 +1296,10 @@ namespace FrostySdk.IO
         {
             if (add)
             {
-                if (objsToProcess.Contains(obj))
+                if (objsToProcessSet.Contains(obj))
                     return new List<object>();
 
+                objsToProcessSet.Add(obj);
                 objsToProcess.Add(obj);
                 objs.Add(obj);
             }

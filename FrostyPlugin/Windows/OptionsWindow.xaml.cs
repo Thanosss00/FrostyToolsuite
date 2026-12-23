@@ -128,12 +128,24 @@ namespace Frosty.Core.Windows
         public bool UpdateCheckPrerelease { get; set; } = false;
 #endif
 
-        [Category("General")]
-        [DisplayName("CAS Max File Size")]
-        [Description("Change the maximum size of written cas files when applying mods.\r\n\r\nHigher Values decrease system stability but ensure mod compatibility.")]
+        [Category("Mod Applying")]
+        [DisplayName("Max CAS File Size")]
+        [Description("The maximum size of written cas files when applying mods.\r\nHigher Values decrease system stability but ensure mod compatibility.")]
         [EbxFieldMeta(EbxFieldType.Struct)]
         [Editor(typeof(FrostyLocalizationLanguageDataEditor))]
         public CustomComboData<string, string> MaxCasFileSize { get; set; }
+
+        [Category("Mod Applying")]
+        [DisplayName("Max Threads")]
+        [Description("Maximum number of threads used when applying mods.\r\nToo high may cause system lag and slower apply speed, and too low will also reduce apply speed.\r\nSuggest 1 for HDD or Low Memory, 2 for SSD, 4+ for fast SSD, -1 for unlimited (not recommended).\r\nDefault: 2")]
+        [EbxFieldMeta(EbxFieldType.Int32)]
+        public int MaxModApplyThreads { get; set; } = Math.Min(2, Environment.ProcessorCount);
+
+        [Category("Mod Applying")]
+        [DisplayName("Lower Thread Priority")]
+        [Description("Run mod applying threads at a lower priority so other apps stay responsive while Frosty runs in the background.\r\nDisable this only if you want extreme speed and not doing anything else when applying.\r\nDefault: On")]
+        [EbxFieldMeta(EbxFieldType.Boolean)]
+        public bool LowerModApplyThreadPriority { get; set; } = true;
 
         [Category("General")]
         [DisplayName("Command Line Arguments")]
@@ -178,6 +190,9 @@ namespace Frosty.Core.Windows
             MaxCasFileSize = new CustomComboData<string, string>(sizes, sizes);
             MaxCasFileSize.SelectedIndex = sizes.IndexOf(Config.Get<string>("MaxCasFileSize", "1GB"));
 
+            MaxModApplyThreads = Config.Get<int>("MaxModApplyThreads", Math.Min(2, Environment.ProcessorCount), ConfigScope.Game);
+            LowerModApplyThreadPriority = Config.Get<bool>("LowerModApplyThreadPriority", true);
+
             CommandLineArgs = Config.Get<string>("CommandLineArgs", "", ConfigScope.Game);
 
             DefaultInstallation = CheckFileAssociation();
@@ -219,6 +234,9 @@ namespace Frosty.Core.Windows
             Config.Add("UpdateCheckPrerelease", UpdateCheckPrerelease);
 
             Config.Add("MaxCasFileSize", MaxCasFileSize.SelectedName);
+
+            Config.Add("MaxModApplyThreads", MaxModApplyThreads, ConfigScope.Game);
+            Config.Add("LowerModApplyThreadPriority", LowerModApplyThreadPriority);
 
             Config.Add("CommandLineArgs", CommandLineArgs, ConfigScope.Game);
 
@@ -316,6 +334,11 @@ namespace Frosty.Core.Windows
 
         public override bool Validate()
         {
+            if (MaxModApplyThreads == 0 || MaxModApplyThreads < -1)
+            {
+                FrostyMessageBox.Show("Max Mod Applying Threads must be -1 (unlimited) or a positive integer.", "Frosty Editor");
+                return false;
+            }
             return true;
         }
 
@@ -397,12 +420,24 @@ namespace Frosty.Core.Windows
         public bool UpdateCheckPrerelease { get; set; } = false;
 #endif
 
-        [Category("General")]
-        [DisplayName("CAS Max File Size")]
-        [Description("Change the maximum size of written cas files when applying mods.\r\n\r\nHigher Values decrease system stability but ensure mod compatibility.")]
+        [Category("Mod Applying")]
+        [DisplayName("Max CAS File Size")]
+        [Description("The maximum size of written cas files when applying mods.\r\nHigher Values decrease system stability but ensure mod compatibility.")]
         [EbxFieldMeta(EbxFieldType.Struct)]
         [Editor(typeof(FrostyLocalizationLanguageDataEditor))]
         public CustomComboData<string, string> MaxCasFileSize { get; set; }
+
+        [Category("Mod Applying")]
+        [DisplayName("Max Threads")]
+        [Description("Maximum number of threads used when applying mods.\r\nToo high may cause system lag and slower apply speed, and too low will also reduce apply speed.\r\nSuggest 1 for HDD or Low Memory, 2 for SSD, 4+ for fast SSD, -1 for unlimited (not recommended).\r\nDefault: 2")]
+        [EbxFieldMeta(EbxFieldType.Int32)]
+        public int MaxModApplyThreads { get; set; } = Math.Min(2, Environment.ProcessorCount);
+
+        [Category("Mod Applying")]
+        [DisplayName("Lower Thread Priority")]
+        [Description("Run mod applying threads at a lower priority so other apps stay responsive while Frosty runs in the background.\r\nDisable this only if you want extreme speed and not doing anything else when applying.\r\nDefault: On")]
+        [EbxFieldMeta(EbxFieldType.Boolean)]
+        public bool LowerModApplyThreadPriority { get; set; } = true;
 
         //[Category("Mod View")]
         //[DisplayName("Collapse categories by default")]
@@ -432,6 +467,9 @@ namespace Frosty.Core.Windows
             MaxCasFileSize = new CustomComboData<string, string>(sizes, sizes);
             MaxCasFileSize.SelectedIndex = sizes.IndexOf(Config.Get<string>("MaxCasFileSize", "1GB"));
 
+            MaxModApplyThreads = Config.Get<int>("MaxModApplyThreads", Math.Min(2, Environment.ProcessorCount), ConfigScope.Game);
+            LowerModApplyThreadPriority = Config.Get<bool>("LowerModApplyThreadPriority", true);
+
             //CollapseCategories = Config.Get("CollapseCategories", false);
             //AppliedModIcons = Config.Get("AppliedModIcons", true);
         }
@@ -452,6 +490,9 @@ namespace Frosty.Core.Windows
 
             Config.Add("MaxCasFileSize", MaxCasFileSize.SelectedName);
 
+            Config.Add("MaxModApplyThreads", MaxModApplyThreads, ConfigScope.Game);
+            Config.Add("LowerModApplyThreadPriority", LowerModApplyThreadPriority);
+
             //Config.Add("CollapseCategories", CollapseCategories);
             //Config.Add("AppliedModIcons", AppliedModIcons);
 
@@ -465,6 +506,11 @@ namespace Frosty.Core.Windows
 
         public override bool Validate()
         {
+            if (MaxModApplyThreads == 0 || MaxModApplyThreads < -1)
+            {
+                FrostyMessageBox.Show("Max Mod Applying Threads must be -1 (unlimited) or a positive integer.", "Frosty Mod Manager");
+                return false;
+            }
             return true;
         }
     }

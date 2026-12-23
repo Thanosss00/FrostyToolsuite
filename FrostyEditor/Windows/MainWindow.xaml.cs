@@ -1164,6 +1164,20 @@ namespace FrostyEditor
             target.Target.NavigateTo(false);
         }
 
+        private void contextMenuBookmarkItemCopyPath_Click(object sender, RoutedEventArgs e)
+        {
+            if (BookmarkTreeView.SelectedItem == null)
+                return;
+            Bookmarks.BookmarkItem target = BookmarkTreeView.SelectedItem as Bookmarks.BookmarkItem;
+            if (target.Target is Bookmarks.AssetBookmarkTarget assetTarget && assetTarget.Asset is EbxAssetEntry entry && entry != null)
+            {
+                if (entry != null)
+                {
+                    Clipboard.SetText(entry.Name);
+                }
+            }
+        }
+
 #endregion
 
         #region -- Bookmarks --
